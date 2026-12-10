@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML · Use cases & classes → SQL</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:#121a2e; --panel2:#18223a; --line:#2a3654;
+  --ink:#e8edf7; --muted:#94a3b8; --dim:#5b6b88;
+  --intro:#fbbf24; --uc:#38bdf8; --cl:#a78bfa; --sql:#34d399; --bad:#fb7185; --ok:#4ade80; --warn:#fbbf24;
+  --acc:var(--intro);
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono","Fira Code",Consolas,monospace;
+  --sans:"Inter","Segoe UI",ui-sans-serif,system-ui,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{background:
+  radial-gradient(1200px 700px at 85% -10%,rgba(167,139,250,.10),transparent 60%),
+  radial-gradient(900px 600px at -10% 110%,rgba(56,189,248,.08),transparent 60%),
+  var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:40px 40px;mask-image:radial-gradient(circle at 50% 50%,#000 30%,transparent 85%)}
+
+/* ---------- stage 1600x900, scaled to the window ---------- */
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:56px 96px 64px;gap:22px}
+.slide.active{display:flex;animation:slideIn .55s cubic-bezier(.2,.8,.2,1) both}
+.slide.back.active{animation-name:slideInBack}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slideInBack{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.slide[data-part=intro]{--acc:var(--intro)} .slide[data-part=uc]{--acc:var(--uc)}
+.slide[data-part=cl]{--acc:var(--cl)} .slide[data-part=sql]{--acc:var(--sql)}
+.center{align-items:center;justify-content:center;text-align:center}
+.vcenter{justify-content:center}
+
+/* ---------- typography ---------- */
+h1{font-size:92px;line-height:1.02;margin:0;font-weight:900;letter-spacing:-.02em}
+h2{font-size:52px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h3{font-size:30px;margin:0;font-weight:700}
+p{margin:0;font-size:27px;line-height:1.45}
+.kicker{font-family:var(--mono);font-size:19px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:14px}
+.kicker::before{content:"";width:34px;height:3px;border-radius:2px;background:var(--acc)}
+.acc{color:var(--acc)} .muted{color:var(--muted)} .dim{color:var(--dim)}
+.c-uc{color:var(--uc)} .c-cl{color:var(--cl)} .c-sql{color:var(--sql)} .c-intro{color:var(--intro)} .c-bad{color:var(--bad)} .c-ok{color:var(--ok)}
+.mono{font-family:var(--mono)} b,strong{font-weight:700;color:#fff}
+.small{font-size:21px} .lead{font-size:31px;color:var(--muted)} .xl{font-size:40px}
+code,.k{font-family:var(--mono);background:rgba(148,163,184,.13);border-radius:6px;padding:1px 8px;font-size:.88em;color:#f1f5f9}
+.big-emoji{font-size:84px;line-height:1}
+
+/* ---------- layout helpers ---------- */
+.row{display:flex;gap:28px;align-items:stretch}
+.row.mid{align-items:center}
+.row.eq>*{flex:1}
+.col{display:flex;flex-direction:column;gap:18px}
+.grow{flex:1;min-height:0;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:22px;padding:26px 30px;position:relative}
+.card.top{border-top:4px solid var(--acc)}
+.card.glow{box-shadow:0 0 0 1px var(--acc),0 18px 60px -20px var(--acc)}
+.card h3{margin-bottom:10px}
+.card p{font-size:23px}
+.card .tag{font-family:var(--mono);font-size:16px;letter-spacing:.14em;color:var(--acc);text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:19px;padding:8px 16px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.pill.uc{color:var(--uc);border-color:rgba(56,189,248,.45)} .pill.cl{color:var(--cl);border-color:rgba(167,139,250,.45)} .pill.sql{color:var(--sql);border-color:rgba(52,211,153,.45)}
+.callout{border-left:5px solid var(--acc);background:rgba(148,163,184,.08);border-radius:0 16px 16px 0;padding:16px 24px;font-size:24px;line-height:1.45}
+.callout.warn{border-color:var(--warn);background:rgba(251,191,36,.08)}
+.callout.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.callout.ok{border-color:var(--ok);background:rgba(74,222,128,.07)}
+ul.clean{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+ul.clean li{font-size:25px;line-height:1.4;padding-left:40px;position:relative}
+ul.clean li::before{content:"▸";position:absolute;left:8px;color:var(--acc)}
+ul.clean li.ok::before{content:"✓";color:var(--ok);font-weight:900}
+ul.clean li.ko::before{content:"✗";color:var(--bad);font-weight:900}
+.num{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--acc);color:#0b1020;font-weight:900;font-size:24px;flex:none}
+.arrow-down{font-size:34px;color:var(--acc);text-align:center}
+
+table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:23px}
+table.t th{font-family:var(--mono);font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 16px;border-bottom:2px solid var(--line)}
+table.t td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t td.sym{font-family:var(--mono);font-size:24px;color:var(--acc);white-space:nowrap}
+
+/* ---------- code ---------- */
+pre.code{margin:0;background:#070b16;border:1px solid var(--line);border-radius:18px;padding:22px 26px;font-family:var(--mono);font-size:20px;line-height:1.55;color:#dbe3f0;overflow:auto;white-space:pre;position:relative}
+pre.code[data-lang]::after{content:attr(data-lang);position:absolute;top:10px;right:16px;font-size:13px;letter-spacing:.15em;color:var(--dim);text-transform:uppercase}
+pre.code.sm{font-size:17px;line-height:1.5;padding:18px 22px}
+pre.code.xs{font-size:15px;line-height:1.45;padding:16px 20px}
+.t-kw{color:#f472b6;font-weight:600}.t-ty{color:#60a5fa}.t-str{color:#86efac}.t-num{color:#fbbf24}.t-com{color:#64748b;font-style:italic}.t-cst{color:#fb923c;font-weight:600}.t-fn{color:#c4b5fd}
+pre.code mark{background:rgba(52,211,153,.16);color:inherit;border-radius:4px;box-shadow:0 0 0 2px rgba(52,211,153,.16)}
+pre.code mark.v{background:rgba(167,139,250,.18);box-shadow:0 0 0 2px rgba(167,139,250,.18)}
+pre.code mark.r{background:rgba(251,113,133,.16);box-shadow:0 0 0 2px rgba(251,113,133,.16)}
+
+/* ---------- fragments (revealed with → / space) ---------- */
+.f{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),filter .5s}
+.f.on{opacity:1;transform:none}
+.f.pop{transform:scale(.85)} .f.pop.on{transform:none}
+.f.left{transform:translateX(-30px)} .f.left.on{transform:none}
+.f.fade{transform:none}
+g.f{transform:none}
+.f.dimmed,.dimmed{opacity:.28!important;filter:saturate(.3)}
+.flash.on{animation:flash 1.4s ease .2s 1}
+@keyframes flash{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 4px var(--acc),0 0 40px var(--acc)}}
+
+/* auto animations on slide entry */
+.slide.active .rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.slide.active g.auto{animation:fadeIn .6s ease both;animation-delay:var(--d,0s)}
+.slide.active g.auto .draw{animation:draw 1s ease both;animation-delay:var(--d,0s)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- UML svg ---------- */
+svg.dia{width:100%;flex:1;min-height:0;overflow:visible;display:block}
+.row>svg.dia{width:0;min-width:0;height:auto;align-self:stretch}
+svg.dia text{font-family:var(--sans);fill:var(--ink)}
+svg.dia .cls-box{fill:var(--panel);stroke:#8ea0c4;stroke-width:2}
+svg.dia .cls-head{opacity:.22}
+svg.dia .cls-sep{stroke:#8ea0c4;stroke-width:1.5}
+svg.dia .cls-name{font-weight:800;font-size:22px}
+svg.dia .cls-name.abs{font-style:italic}
+svg.dia .cls-name.obj{text-decoration:underline;font-weight:700;font-family:var(--mono);font-size:19px}
+.word.f{opacity:1!important;transform:none!important}
+.on .word.a,.on.word.a{background:rgba(251,191,36,.2);color:#fde68a;box-shadow:0 0 0 2px rgba(251,191,36,.4)}
+.f.trig{opacity:1;transform:none}
+.die{transition:all .8s ease}
+.trig.on .die{opacity:.12;transform:scale(.85);filter:grayscale(1)}
+.trig.on .live{box-shadow:0 0 0 3px var(--ok),0 0 30px -4px var(--ok)}
+.sym-svg{width:150px;height:30px;stroke:#cbd5e1;stroke-width:2.4;fill:none;vertical-align:middle;overflow:visible}
+svg.dia .cls-st{font-size:16px;fill:var(--muted)!important;font-family:var(--mono)!important}
+svg.dia .cls-m{font-family:var(--mono)!important;font-size:17px;fill:#cfd8e8}
+svg.dia .cls-m.hi{fill:#fde68a;font-weight:700}
+svg.dia .hl .cls-box{stroke:var(--acc);stroke-width:3;filter:drop-shadow(0 0 14px var(--acc))}
+svg.dia .rel{fill:none;stroke:#cbd5e1;stroke-width:2.4;stroke-linejoin:round}
+svg.dia .rel.dash{stroke-dasharray:9 7}
+svg.dia .rel.hl{stroke:var(--acc);stroke-width:3.4}
+svg.dia .mult{font-family:var(--mono)!important;font-size:19px;font-weight:700;fill:#fde68a}
+svg.dia .rlabel{font-size:18px;font-style:italic;fill:#e2e8f0}
+svg.dia .stereo{font-family:var(--mono)!important;font-size:17px;fill:var(--acc)}
+svg.dia .uc-ell{fill:var(--panel);stroke:var(--uc);stroke-width:2.2}
+svg.dia .uc-ell.alt{stroke:var(--warn);stroke-dasharray:0}
+svg.dia .uc-txt{font-size:19px;font-weight:600}
+svg.dia .sys{fill:rgba(56,189,248,.04);stroke:#5b6b88;stroke-width:2;}
+svg.dia .sys-t{font-weight:800;font-size:22px;fill:var(--uc)}
+svg.dia .actor{stroke:#e2e8f0;stroke-width:3;fill:none;stroke-linecap:round}
+svg.dia .actor-head{fill:var(--panel);stroke:#e2e8f0;stroke-width:3}
+svg.dia .actor-t{font-size:20px;font-weight:700}
+svg.dia .note-box{fill:#1e293b;stroke:var(--acc);stroke-width:1.6}
+svg.dia .note-t{font-size:18px;fill:#e2e8f0}
+svg.dia .note-l{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:4 4;fill:none}
+svg.dia .note-d{fill:var(--acc)}
+.f.on .draw{animation:draw 1s ease both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+svg.dia .draw{stroke-dasharray:1 1;stroke-dashoffset:0}
+
+/* ---------- chrome ---------- */
+#bar{position:fixed;left:0;bottom:0;height:5px;background:var(--barc,var(--intro));transition:width .4s ease,background .4s;z-index:5}
+#barbg{position:fixed;left:0;right:0;bottom:0;height:5px;background:#1b2440}
+#count{position:fixed;right:22px;bottom:16px;font-family:var(--mono);font-size:14px;color:var(--dim)}
+#help{position:fixed;left:22px;bottom:16px;font-family:var(--mono);font-size:13px;color:#46536f}
+#part{position:fixed;right:22px;top:16px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+#hint{position:fixed;right:110px;bottom:12px;font-family:var(--mono);font-size:13px;color:var(--acc2,#fbbf24);opacity:0;transition:opacity .3s}
+#hint.on{opacity:.9;animation:pulse 1.6s ease infinite}
+@keyframes pulse{50%{opacity:.35}}
+#ov{position:fixed;inset:0;background:rgba(7,11,22,.96);z-index:10;display:none;overflow:auto;padding:40px 60px}
+#ov.on{display:block}
+#ov h4{font-family:var(--mono);letter-spacing:.16em;text-transform:uppercase;margin:26px 0 12px;font-size:14px}
+#ov .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+#ov button{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--ink)}
+#ov button:hover,#ov button.cur{border-color:var(--acc);background:var(--panel2)}
+#ov button span{font-family:var(--mono);color:var(--dim);margin-right:8px}
+
+/* ---------- special pieces ---------- */
+.hero-tags{display:flex;gap:12px;flex-wrap:wrap}
+.word{transition:all .4s;border-radius:8px;padding:0 4px}
+.on .word.n,.on.word.n{background:rgba(167,139,250,.22);color:#ddd6fe;box-shadow:0 0 0 2px rgba(167,139,250,.35)}
+.on .word.v,.on.word.v{background:rgba(56,189,248,.2);color:#bae6fd;box-shadow:0 0 0 2px rgba(56,189,248,.35)}
+.story{font-size:30px;line-height:1.75}
+.sym{font-family:var(--mono)}
+.strength{display:flex;align-items:center;gap:0;font-family:var(--mono);font-size:18px}
+.strength .bar{height:10px;flex:1;border-radius:6px;background:linear-gradient(90deg,#475569,var(--uc),var(--cl),var(--bad))}
+.tbl{border:2px solid var(--sql);border-radius:14px;overflow:hidden;background:var(--panel);font-family:var(--mono);font-size:18px;min-width:230px}
+.tbl .h{background:rgba(52,211,153,.18);color:var(--sql);font-weight:800;padding:9px 14px;font-size:20px}
+.tbl .c{padding:6px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px}
+.tbl .c i{font-style:normal;color:var(--dim);font-size:15px}
+.tbl .pk{color:#fde68a;font-weight:700}
+.tbl .fk{color:#7dd3fc}
+.badge{font-family:var(--mono);font-size:13px;padding:2px 7px;border-radius:6px;background:#1e293b;color:var(--muted);margin-left:6px}
+.badge.pk{background:rgba(253,230,138,.15);color:#fde68a}
+.badge.fk{background:rgba(125,211,252,.15);color:#7dd3fc}
+.vs{font-size:40px;font-weight:900;color:var(--dim);align-self:center}
+.qa .a{color:var(--ok)}
+.sticker{position:absolute;top:-14px;right:22px;font-family:var(--mono);font-size:14px;background:var(--acc);color:#0b1020;font-weight:800;padding:4px 10px;border-radius:8px;letter-spacing:.08em}
+@media print{
+  html,body{overflow:visible;height:auto}
+  #stage{position:relative;left:0;top:0;transform:none!important}
+  .slide{display:flex!important;position:relative;page-break-after:always;height:900px;width:1600px;animation:none!important}
+  .f{opacity:1!important;transform:none!important}
+  #bar,#barbg,#count,#help,#part,#hint{display:none}
+}
+
+</style>
+</head>
+<body>
+<div id="stage">
+<!-- ============================ INTRO ============================ -->
+<section class="slide" data-part="intro" data-title="Title">
+  <div class="row mid grow" style="gap:40px">
+    <div class="col" style="flex:1.05;gap:26px">
+      <div class="kicker rise">Web developer · Sprint 4 · Design</div>
+      <h1 class="rise" style="--d:.1s">Introduction to <span style="background:linear-gradient(90deg,var(--uc),var(--cl),var(--sql));-webkit-background-clip:text;background-clip:text;color:transparent">UML</span></h1>
+      <p class="lead rise" style="--d:.2s">The <b class="c-uc">use case</b> diagram, the <b class="c-cl">class</b> diagram… and how to turn them into <b class="c-sql">SQL</b>.</p>
+      <div class="hero-tags rise" style="--d:.35s">
+        <span class="pill uc">actors</span><span class="pill uc">«include»</span><span class="pill uc">«extend»</span>
+        <span class="pill cl">classes</span><span class="pill cl">multiplicities</span><span class="pill cl">◇ ◆ ▷</span>
+        <span class="pill sql">PK / FK</span><span class="pill sql">junction</span><span class="pill sql">CASCADE</span>
+      </div>
+      <p class="small dim rise" style="--d:.5s">Running example: 🍔 <b>Yumi</b>, the food ordering app</p>
+    </div>
+    <svg class="dia" data-d="hero" style="flex:1;height:560px"></svg>
+  </div>
+</section>
+
+<section class="slide" data-part="intro" data-title="Today's plan">
+  <div class="kicker">On the menu</div>
+  <h2>Today's journey</h2>
+  <div class="grid3" style="margin-top:14px">
+    <div class="card top rise" style="--acc:var(--uc);--d:.1s">
+      <div class="tag">Part 1</div><h3 style="margin-top:8px">Use cases</h3>
+      <p class="muted">WHO uses the app, and to do WHAT?</p>
+      <p class="small mono c-uc" style="margin-top:14px">actor · use case · system<br>association · «include» · «extend»<br>generalization</p>
+    </div>
+    <div class="card top rise" style="--acc:var(--cl);--d:.25s">
+      <div class="tag">Part 2</div><h3 style="margin-top:8px">Class diagram</h3>
+      <p class="muted">WHICH data? How is it connected?</p>
+      <p class="small mono c-cl" style="margin-top:14px">class · attribute · operation<br>multiplicities · association<br>aggregation · composition · inheritance · dependency</p>
+    </div>
+    <div class="card top rise" style="--acc:var(--sql);--d:.4s">
+      <div class="tag">Part 3</div><h3 style="margin-top:8px">From diagram to SQL</h3>
+      <p class="muted">Turn the drawing into a real database.</p>
+      <p class="small mono c-sql" style="margin-top:14px">table · PK · FK · NULL<br>1-N · N-N (junction)<br>inheritance · ON DELETE CASCADE</p>
+    </div>
+  </div>
+  <div class="callout f" style="margin-top:auto">🎯 <b>Goal:</b> by the end, you can read and draw both diagrams, and write the matching SQL script.</div>
+</section>
+
+<section class="slide" data-part="intro" data-title="Why model?">
+  <div class="kicker">Why?</div>
+  <h2>You don't build a house without a plan</h2>
+  <div class="row" style="margin-top:10px">
+    <div class="card f left" style="flex:1;border-color:rgba(251,113,133,.5)">
+      <div class="big-emoji">🏚️</div><h3 style="margin-top:12px" class="c-bad">Code straight away</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li class="ko">You discover the needs… while coding</li>
+        <li class="ko">The database changes every day</li>
+        <li class="ko">The client: "that's not what I asked for"</li>
+      </ul>
+    </div>
+    <div class="vs f">vs</div>
+    <div class="card f" style="flex:1;border-color:rgba(74,222,128,.5)">
+      <div class="big-emoji">📐</div><h3 style="margin-top:12px" class="c-ok">Model first</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li class="ok">Everyone sees the same thing (client, team, trainer)</li>
+        <li class="ok">Mistakes are found on paper: it costs nothing</li>
+        <li class="ok">The database almost writes itself</li>
+      </ul>
+    </div>
+  </div>
+  <p class="lead f center" style="text-align:center">A UML diagram = <b>the architect's blueprint</b> of your application.</p>
+</section>
+
+<section class="slide" data-part="intro" data-title="UML in 30 seconds">
+  <div class="kicker">UML</div>
+  <h2><span class="acc">U</span>nified <span class="acc">M</span>odeling <span class="acc">L</span>anguage</h2>
+  <div class="row" style="gap:40px">
+    <ul class="clean" style="flex:1">
+      <li>A standard <b>visual language</b> (maintained by the OMG since 1997)</li>
+      <li>It is <b>not</b> a programming language: you <b>draw</b>, you don't compile</li>
+      <li>Technology-agnostic: PHP, JS, Java, SQL… same drawing</li>
+      <li><b>14 diagrams</b> in total… we keep <b>2</b> to start with 👉</li>
+    </ul>
+    <div style="flex:1.15" class="col">
+      <div class="card" style="padding:20px 24px">
+        <div class="tag" style="--acc:var(--cl)">Structure — "what exists"</div>
+        <div class="hero-tags" style="margin-top:12px">
+          <span class="pill cl f pop flash" data-f="1" style="font-weight:800;box-shadow:0 0 0 2px var(--cl)">★ Class</span>
+          <span class="pill dim">Object</span><span class="pill dim">Component</span><span class="pill dim">Deployment</span><span class="pill dim">Package</span><span class="pill dim">Composite structure</span><span class="pill dim">Profile</span>
+        </div>
+      </div>
+      <div class="card" style="padding:20px 24px">
+        <div class="tag" style="--acc:var(--uc)">Behavior — "what happens"</div>
+        <div class="hero-tags" style="margin-top:12px">
+          <span class="pill uc f pop flash" data-f="1" style="font-weight:800;box-shadow:0 0 0 2px var(--uc)">★ Use case</span>
+          <span class="pill dim">Activity</span><span class="pill dim">Sequence</span><span class="pill dim">State</span><span class="pill dim">Communication</span><span class="pill dim">Timing</span><span class="pill dim">Interaction overview</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="intro" data-title="Where do our 2 diagrams fit?">
+  <div class="kicker">The process</div>
+  <h2>From the need… all the way to the database</h2>
+  <div class="row mid" style="margin-top:30px;gap:14px">
+    <div class="card f pop" data-f="1" style="flex:1;text-align:center"><div class="big-emoji">💬</div><h3 style="margin-top:10px">Need</h3><p class="small muted">the client explains what they want</p></div>
+    <div class="arrow-down f" data-f="2" style="--acc:var(--uc)">➜</div>
+    <div class="card top glow f pop" data-f="2" style="flex:1;text-align:center;--acc:var(--uc)"><div class="big-emoji">🧍</div><h3 style="margin-top:10px" class="c-uc">Use cases</h3><p class="small muted">WHO does WHAT?</p></div>
+    <div class="arrow-down f" data-f="3" style="--acc:var(--cl)">➜</div>
+    <div class="card top glow f pop" data-f="3" style="flex:1;text-align:center;--acc:var(--cl)"><div class="big-emoji">🧩</div><h3 style="margin-top:10px" class="c-cl">Classes</h3><p class="small muted">WHICH data?</p></div>
+    <div class="arrow-down f" data-f="4" style="--acc:var(--sql)">➜</div>
+    <div class="card top glow f pop" data-f="4" style="flex:1;text-align:center;--acc:var(--sql)"><div class="big-emoji">🗄️</div><h3 style="margin-top:10px" class="c-sql">SQL</h3><p class="small muted">the tables</p></div>
+    <div class="arrow-down f" data-f="5">➜</div>
+    <div class="card f pop" data-f="5" style="flex:1;text-align:center"><div class="big-emoji">💻</div><h3 style="margin-top:10px">Code</h3><p class="small muted">PHP, JS…</p></div>
+  </div>
+  <div class="callout f" data-f="6" style="margin-top:auto">💡 The use case diagram talks to the <b>client</b>. The class diagram talks to the <b>developers</b>.</div>
+</section>
+
+<section class="slide" data-part="intro" data-title="Running example: Yumi">
+  <div class="kicker">Running example</div>
+  <h2>🍔 Yumi — the requirements</h2>
+  <div class="card" style="margin-top:6px">
+    <p class="story">
+      The Yumi restaurant wants a web application.
+      A <span class="word a f" data-f="2">visitor</span> can <span class="word v f" data-f="1">browse the menu</span> of <span class="word n f" data-f="3">dishes</span> and <span class="word v f" data-f="1">create an account</span>.
+      A logged-in <span class="word a n f" data-f="2">customer</span> <span class="word v f" data-f="1">places an order</span> for several dishes and can <span class="word v f" data-f="1">use a promo code</span>.
+      They <span class="word v f" data-f="1">pay online</span> through an external <span class="word a f" data-f="2">payment service</span>, then <span class="word v f" data-f="1">track their order</span>.
+      A <span class="word a n f" data-f="2">courier</span> <span class="word v f" data-f="1">delivers the order</span>.
+      The <span class="word a f" data-f="2">manager</span> <span class="word v f" data-f="1">manages the dishes</span> and their <span class="word n f" data-f="3">categories</span>.
+    </p>
+  </div>
+  <div class="row" style="gap:18px">
+    <div class="callout f" data-f="1" style="flex:1;--acc:var(--uc)"><b class="c-uc">Verbs</b> = actions<br>➜ <b>use cases</b></div>
+    <div class="callout f" data-f="2" style="flex:1;--acc:var(--intro)"><b class="c-intro">Who acts?</b><br>➜ <b>actors</b></div>
+    <div class="callout f" data-f="3" style="flex:1;--acc:var(--cl)"><b class="c-cl">Nouns</b> holding data<br>➜ <b>classes</b> (+ order!)</div>
+  </div>
+  <p class="small muted f" data-f="4">🔎 <b>Customer</b> and <b>Courier</b> are both <b class="c-intro">actors</b> and <b class="c-cl">classes</b>: they use the app <i>and</i> we store their data.</p>
+</section>
+
+<!-- ============================ PART 1: USE CASES ============================ -->
+<section class="slide center" data-part="uc" data-title="Part 1 — Use cases">
+  <div class="kicker rise" style="justify-content:center">Part 1</div>
+  <h1 class="rise" style="--d:.1s">The<br><span class="acc">use case</span> diagram</h1>
+  <p class="lead rise" style="--d:.25s">WHO uses the system, and to do WHAT?</p>
+  <p class="small dim rise" style="--d:.4s">In French: <i>diagramme de cas d'utilisation</i></p>
+</section>
+
+<section class="slide" data-part="uc" data-title="What is it for?">
+  <div class="kicker">Use cases · purpose</div>
+  <h2>A view of the app "from the outside"</h2>
+  <div class="grid2" style="margin-top:8px">
+    <div class="card top">
+      <h3 class="c-ok">It shows ✓</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li class="ok f">the <b>users</b> (actors)</li>
+        <li class="ok f">the <b>services</b> the app provides</li>
+        <li class="ok f">the project's <b>scope</b> (what we build / what we don't)</li>
+      </ul>
+    </div>
+    <div class="card top" style="--acc:var(--bad)">
+      <h3 class="c-bad">It does NOT show ✗</h3>
+      <ul class="clean" style="margin-top:12px">
+        <li class="ko f">the <b>order</b> of actions (no steps 1, 2, 3)</li>
+        <li class="ko f">the <b>screens</b>, the buttons</li>
+        <li class="ko f">the <b>code</b>, the database</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout f">🍽️ It's <b>the restaurant menu</b>: you see what you can order… not the recipe in the kitchen.</div>
+</section>
+
+<section class="slide" data-part="uc" data-title="The 4 building blocks">
+  <div class="kicker">Use cases · syntax</div>
+  <h2>The 4 building blocks</h2>
+  <svg class="dia" data-d="uc-bricks"></svg>
+</section>
+
+<section class="slide" data-part="uc" data-title="The actor">
+  <div class="kicker">Use cases · actor</div>
+  <h2>An actor is a <span class="acc">role</span>, not a person</h2>
+  <svg class="dia" data-d="uc-actors"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <div class="card f" data-f="1"><div class="tag">Primary actor 🧍</div><p style="margin-top:8px">They <b>trigger</b> the use case to get a result. Drawn <b>on the left</b>.</p></div>
+      <div class="card f" data-f="2"><div class="tag">Secondary actor ⚙️</div><p style="margin-top:8px">The system <b>calls on</b> them (often another system: bank, API…). Drawn <b>on the right</b>.</p></div>
+      <div class="callout warn f" data-f="3">Yanis is a <b>customer</b> at lunch and a <b>courier</b> at night? ➜ 1 person, <b>2 actors</b> (2 roles).</div>
+    </div>
+</section>
+
+<section class="slide" data-part="uc" data-title="Naming a use case">
+  <div class="kicker">Use cases · naming</div>
+  <h2>A use case = <span class="acc">verb</span> + object</h2>
+  <table class="t" style="margin-top:10px">
+    <tr><th>✓ Good</th><th>✗ Avoid</th><th>Why?</th></tr>
+    <tr class="f"><td class="c-ok"><b>Place an order</b></td><td class="c-bad">Order</td><td class="muted">a noun is not an action</td></tr>
+    <tr class="f"><td class="c-ok"><b>Pay online</b></td><td class="c-bad">Click on "Pay"</td><td class="muted">too detailed: it's a button, not a service</td></tr>
+    <tr class="f"><td class="c-ok"><b>Track my order</b></td><td class="c-bad">Open the page, read the status…</td><td class="muted">steps: this is not an algorithm</td></tr>
+    <tr class="f"><td class="c-ok"><b>Manage dishes</b></td><td class="c-bad">Dishes database</td><td class="muted">not something a user does</td></tr>
+  </table>
+  <div class="callout f" style="margin-top:auto">🧪 <b>The test:</b> "Does the actor walk away with a <b>useful result</b>?" If yes, it's a good use case.</div>
+</section>
+
+<section class="slide" data-part="uc" data-title="Building the diagram step by step">
+  <div class="kicker">Use cases · Yumi</div>
+  <h2 style="font-size:42px">Let's build Yumi's diagram, step by step</h2>
+  <svg class="dia" data-d="uc-build"></svg>
+</section>
+
+<section class="slide" data-part="uc" data-title="The «include» relationship">
+  <div class="kicker">Use cases · relationships</div>
+  <h2><span class="mono acc">«include»</span>: <u>mandatory</u>, every single time</h2>
+  <svg class="dia" data-d="uc-include"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <p class="f" data-f="1">To place an order, you <b>always</b> have to be logged in.</p>
+      <p class="f" data-f="2">And you <b>always</b> have to pay.</p>
+      <div class="callout f" data-f="3">Read it as: "Place an order <b>includes</b> Log in".</div>
+      <div class="callout ok f" data-f="4">💡 Used to <b>factor out</b> shared behavior: Place an order, Deliver, Manage dishes… all <b>include</b> Log in.</div>
+    </div>
+</section>
+
+<section class="slide" data-part="uc" data-title="The «extend» relationship">
+  <div class="kicker">Use cases · relationships</div>
+  <h2><span class="mono acc">«extend»</span>: <u>optional</u>, under a condition</h2>
+  <svg class="dia" data-d="uc-extend"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <p class="f" data-f="1">You can place an order <b>without</b> a promo code. The promo code is a <b>bonus</b>.</p>
+      <div class="callout warn f" data-f="3">⚠️ The arrow starts from the <b>extension</b> (the option) and points to the <b>base case</b>. The opposite of «include»!</div>
+      <div class="callout f" data-f="4">Read it as: "Apply a promo code <b>extends</b> Place an order".</div>
+    </div>
+</section>
+
+<section class="slide" data-part="uc" data-title="include vs extend">
+  <div class="kicker">Use cases · relationships</div>
+  <h2>«include» or «extend»? Side by side</h2>
+  <table class="t" style="margin-top:6px">
+    <tr><th></th><th class="c-uc">«include»</th><th class="c-intro">«extend»</th></tr>
+    <tr class="f"><td><b>Mandatory?</b></td><td>✅ Yes, <b>always</b> runs</td><td>🔀 No, <b>sometimes</b> (under a condition)</td></tr>
+    <tr class="f"><td><b>Arrow direction</b></td><td class="mono">base ┄┄▸ included</td><td class="mono">extension ┄┄▸ base</td></tr>
+    <tr class="f"><td><b>The question</b></td><td>"Do I <b>have to</b> do this?"</td><td>"<b>Can</b> I do this as an extra?"</td></tr>
+    <tr class="f"><td><b>Yumi example</b></td><td>Place an order ┄▸ Log in</td><td>Apply a promo code ┄▸ Place an order</td></tr>
+    <tr class="f"><td><b>Line</b></td><td colspan="2" style="text-align:center">both: <b>dashed</b> + open arrow + keyword in « »</td></tr>
+  </table>
+  <div class="callout ok f" style="margin-top:auto">🧠 <b>Tip:</b> «include» = <b>I always bring it along</b>. «extend» = <b>the option plugs itself</b> into me.</div>
+</section>
+
+<section class="slide" data-part="uc" data-title="Generalization">
+  <div class="kicker">Use cases · relationships</div>
+  <h2>Generalization: "is a kind of"</h2>
+  <svg class="dia" data-d="uc-gen"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <div class="card f" data-f="1"><div class="tag">Between actors</div><p style="margin-top:8px">A <b>Customer</b> is a (logged-in) <b>Visitor</b>: they can do <b>everything</b> a visitor does, <b>and more</b>.</p></div>
+      <div class="card f" data-f="2"><div class="tag">Between use cases</div><p style="margin-top:8px"><b>Pay by card</b> and <b>Pay with PayPal</b> are ways to <b>Pay online</b>.</p></div>
+      <div class="callout f" data-f="3"><b>Solid</b> line + <b>empty</b> triangle ▷ pointing to the <b>parent</b> (the most general).</div>
+    </div>
+</section>
+
+<section class="slide" data-part="uc" data-title="Yumi's complete diagram">
+  <div class="kicker">Use cases · Yumi</div>
+  <h2 style="font-size:42px">Yumi's complete use case diagram</h2>
+  <svg class="dia" data-d="uc-full"></svg>
+</section>
+
+<section class="slide" data-part="uc" data-title="Common mistakes (use cases)">
+  <div class="kicker">Use cases · pitfalls</div>
+  <h2>6 mistakes we see all the time</h2>
+  <div class="grid2" style="margin-top:8px">
+    <ul class="clean">
+      <li class="ko f">Drawing <b>steps</b> (1, 2, 3…): it's not a flowchart</li>
+      <li class="ko f">Linking <b>two actors</b> together with a line</li>
+      <li class="ko f">Naming a use case with a <b>noun</b> ("Order") instead of a verb</li>
+    </ul>
+    <ul class="clean">
+      <li class="ko f">Drawing the «extend» arrow <b>the wrong way</b></li>
+      <li class="ko f">Overusing «include» to split everything into tiny functions</li>
+      <li class="ko f">Forgetting the <b>system box</b> and its name</li>
+    </ul>
+  </div>
+  <div class="callout ok f" style="margin-top:auto">✓ For a small app like Yumi: <b>5 to 15 use cases</b>, readable at a glance.</div>
+</section>
+
+<section class="slide" data-part="uc" data-title="Quiz: use cases">
+  <div class="kicker">Quiz ⚡</div>
+  <h2>Which relationship?</h2>
+  <table class="t qa" style="margin-top:6px">
+    <tr><th>What the client says</th><th>Answer</th></tr>
+    <tr><td>1. "The customer must be logged in to track their order."</td><td class="a f"><b>«include»</b>: Track my order ┄▸ Log in</td></tr>
+    <tr><td>2. "When paying, the customer <i>may</i> add a tip."</td><td class="a f"><b>«extend»</b>: Add a tip ┄▸ Pay online</td></tr>
+    <tr><td>3. "The admin can do everything the manager does, plus manage accounts."</td><td class="a f"><b>Generalization</b>: Admin ──▷ Manager</td></tr>
+    <tr><td>4. "The bank validates every payment."</td><td class="a f"><b>Secondary actor</b> (right side) linked to Pay online</td></tr>
+    <tr><td>5. "The customer clicks the red button, then confirms."</td><td class="a f"><b>Nothing!</b> Those are screen steps, not a use case</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PART 2: CLASSES ============================ -->
+<section class="slide center" data-part="cl" data-title="Part 2 — Class diagram">
+  <div class="kicker rise" style="justify-content:center">Part 2</div>
+  <h1 class="rise" style="--d:.1s">The<br><span class="acc">class</span> diagram</h1>
+  <p class="lead rise" style="--d:.25s">WHICH data? And how is it connected?</p>
+  <p class="small dim rise" style="--d:.4s">In French: <i>diagramme de classes</i></p>
+</section>
+
+<section class="slide" data-part="cl" data-title="Class and object">
+  <div class="kicker">Classes · the basics</div>
+  <h2>A class = a <span class="acc">cookie cutter</span>, an object = a <span class="acc">cookie</span></h2>
+  <svg class="dia" data-d="cl-obj"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <div class="card f" data-f="1"><div class="tag">Class</div><p style="margin-top:8px">The <b>description</b>: which data, which actions. Written once.</p></div>
+      <div class="card f" data-f="2"><div class="tag">Objects (instances)</div><p style="margin-top:8px"><b>Real</b> copies with <b>values</b>. As many as you want.</p></div>
+      <div class="callout ok f" data-f="5">You already know this! In JS: <code>class Dish {}</code> then <code>new Dish(…)</code></div>
+    </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Anatomy of a class">
+  <div class="kicker">Classes · syntax</div>
+  <h2>Anatomy of a class: 3 compartments</h2>
+  <svg class="dia" data-d="cl-anatomy" style="flex:none;height:380px"></svg>
+  <div class="grid3 f" data-f="4">
+    <div class="callout" style="--acc:var(--cl)"><b>Name</b>: <code>Dish</code>, not <code>dishes</code></div>
+    <div class="callout" style="--acc:var(--intro)"><b>Attribute</b>: <code>- price : decimal</code></div>
+    <div class="callout" style="--acc:var(--uc)"><b>Operation</b>: <code>+ isAvailable() : bool</code></div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Visibility and types">
+  <div class="kicker">Classes · syntax</div>
+  <h2>Visibility &amp; types… and the same thing in JavaScript</h2>
+  <div class="row grow" style="gap:30px">
+    <div class="col" style="flex:1">
+      <table class="t">
+        <tr><th>Symbol</th><th>Visibility</th><th>Who can access it?</th></tr>
+        <tr class="f" data-f="1"><td class="sym">+</td><td><b>public</b></td><td class="muted">everyone</td></tr>
+        <tr class="f" data-f="2"><td class="sym">-</td><td><b>private</b></td><td class="muted">the class only</td></tr>
+        <tr class="f" data-f="3"><td class="sym">#</td><td><b>protected</b></td><td class="muted">the class + its children</td></tr>
+      </table>
+      <div class="callout f" data-f="4">📏 Golden rule: <b>private attributes</b> <code>-</code>, <b>public operations</b> <code>+</code> (encapsulation).</div>
+      <p class="small muted f" data-f="4">Simple types: <code>string</code> <code>int</code> <code>decimal</code> <code>bool</code> <code>date</code> <code>datetime</code></p>
+    </div>
+    <pre class="code f" data-f="5" data-lang="js" style="flex:1">class Dish {
+  #id;          // - id : int
+  #name;        // - name : string
+  #price;       // - price : decimal
+  #available;   // - available : bool
+
+  constructor(name, price) {
+    this.#name = name;
+    this.#price = price;
+    this.#available = true;
+  }
+
+  // + getPriceInclTax() : decimal
+  getPriceInclTax() {
+    return this.#price * 1.1;
+  }
+}</pre>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Yumi's classes">
+  <div class="kicker">Classes · Yumi</div>
+  <h2 style="font-size:42px">Yumi's 8 classes (no links yet)</h2>
+  <svg class="dia" data-d="cl-boxes"></svg>
+</section>
+
+<section class="slide" data-part="cl" data-title="Relationships between classes">
+  <div class="kicker">Classes · relationships</div>
+  <h2>How do we connect two classes? 5 lines to know</h2>
+  <table class="t" style="margin-top:4px">
+    <tr><th>Relationship</th><th>Symbol</th><th>Reads as…</th><th>Yumi example</th></tr>
+    <tr class="f"><td><b>Association</b></td><td><svg class="sym-svg" viewBox="0 0 150 30"><path d="M4,15 H146"/></svg></td><td>"knows / is linked to"</td><td>Customer — Order</td></tr>
+    <tr class="f"><td><b>Aggregation</b></td><td><svg class="sym-svg" viewBox="0 0 150 30"><path d="M30,15 H146"/><path d="M4,15 L17,7 L30,15 L17,23 Z" fill="#121a2e"/></svg></td><td>"groups" (shareable parts)</td><td>Category ◇— Dish</td></tr>
+    <tr class="f"><td><b>Composition</b></td><td><svg class="sym-svg" viewBox="0 0 150 30"><path d="M30,15 H146"/><path d="M4,15 L17,7 L30,15 L17,23 Z" fill="#cbd5e1"/></svg></td><td>"is made of" (exclusive parts)</td><td>Order ◆— OrderLine</td></tr>
+    <tr class="f"><td><b>Inheritance</b></td><td><svg class="sym-svg" viewBox="0 0 150 30"><path d="M4,15 H124"/><path d="M146,15 L124,4 L124,26 Z" fill="#121a2e"/></svg></td><td>"is a"</td><td>Customer —▷ User</td></tr>
+    <tr class="f"><td><b>Dependency</b></td><td><svg class="sym-svg" viewBox="0 0 150 30"><path d="M4,15 H144" stroke-dasharray="8 6"/><path d="M130,6 L146,15 L130,24"/></svg></td><td>"uses (for a moment)"</td><td>Order ┄▸ PaymentService</td></tr>
+  </table>
+  <div class="f" style="margin-top:auto">
+    <div class="strength"><span class="dim" style="margin-right:16px">weak link</span><span>dependency</span><div class="bar" style="margin:0 16px"></div><span>composition</span><span class="dim" style="margin-left:16px">strong link</span></div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Association">
+  <div class="kicker">Classes · association</div>
+  <h2>Association: a simple line</h2>
+  <svg class="dia" data-d="cl-assoc" style="flex:none;height:400px"></svg>
+  <div class="callout f" data-f="5">Read it as: "A <b>customer</b> <b>places</b> <b>orders</b>". Both classes "know" each other: from a customer I can find their orders, and the other way round.</div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Multiplicities">
+  <div class="kicker">Classes · multiplicities</div>
+  <h2>Multiplicities: "how many?"</h2>
+  <div class="row grow" style="gap:30px">
+    <table class="t" style="flex:1;align-self:flex-start">
+      <tr><th>Notation</th><th>Means</th></tr>
+      <tr><td class="sym">1</td><td>exactly one</td></tr>
+      <tr><td class="sym">0..1</td><td>zero or one (optional)</td></tr>
+      <tr><td class="sym">* &nbsp;or&nbsp; 0..*</td><td>zero, one or many</td></tr>
+      <tr><td class="sym">1..*</td><td>at least one</td></tr>
+      <tr><td class="sym">2..5</td><td>between 2 and 5</td></tr>
+    </table>
+    <div class="col" style="flex:1.45">
+      <svg class="dia" data-d="cl-mult" style="flex:none;height:330px"></svg>
+      <div class="callout warn f" data-f="3">⚠️ A multiplicity is read <b>from the class on the other side</b>: "0..*" sits next to Order, but it answers the question asked from Customer.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="The 2-question method">
+  <div class="kicker">Classes · multiplicities</div>
+  <h2>The <span class="acc">2-question</span> method 🔁</h2>
+  <div class="grid2" style="margin-top:6px">
+    <div class="card top f" data-f="1">
+      <div class="tag">Question 1</div>
+      <p style="margin-top:10px">For <b>ONE</b> customer, how many orders?</p>
+      <p class="xl" style="margin-top:12px">➜ <span class="mono c-intro">0..*</span> <span class="small muted">(they may never have ordered)</span></p>
+      <p class="small muted" style="margin-top:8px">I write <b>0..*</b> next to <b>Order</b></p>
+    </div>
+    <div class="card top f" data-f="2">
+      <div class="tag">Question 2</div>
+      <p style="margin-top:10px">For <b>ONE</b> order, how many customers?</p>
+      <p class="xl" style="margin-top:12px">➜ <span class="mono c-intro">1</span> <span class="small muted">(never 0, never 2)</span></p>
+      <p class="small muted" style="margin-top:8px">I write <b>1</b> next to <b>Customer</b></p>
+    </div>
+  </div>
+  <div class="grid3 f" data-f="3" style="margin-top:6px">
+    <div class="card" style="text-align:center"><p class="xl mono c-cl">1 — 1</p><p class="small muted">one-to-one · rare</p></div>
+    <div class="card glow" style="text-align:center"><p class="xl mono c-cl">1 — N</p><p class="small muted">one-to-many · the most common (our case!)</p></div>
+    <div class="card" style="text-align:center"><p class="xl mono c-cl">N — N</p><p class="small muted">many-to-many · needs a class/table in between</p></div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Exercise: multiplicities">
+  <div class="kicker">Your turn ✍️</div>
+  <h2>Find Yumi's multiplicities</h2>
+  <table class="t qa" style="margin-top:6px">
+    <tr><th>Relationship</th><th>Question 1</th><th>Question 2</th><th>Type</th></tr>
+    <tr><td><b>Courier — Order</b></td><td>1 courier ➜ <span class="a f mono">0..* orders</span></td><td>1 order ➜ <span class="a f mono">0..1 courier</span> <span class="small muted f">(not assigned yet)</span></td><td class="a f"><b>1 — N</b></td></tr>
+    <tr><td><b>Category — Dish</b></td><td>1 category ➜ <span class="a f mono">0..* dishes</span></td><td>1 dish ➜ <span class="a f mono">0..1 category</span></td><td class="a f"><b>1 — N</b></td></tr>
+    <tr><td><b>Order — Dish</b></td><td>1 order ➜ <span class="a f mono">1..* dishes</span></td><td>1 dish ➜ <span class="a f mono">0..* orders</span></td><td class="a f"><b>N — N</b> 😱</td></tr>
+  </table>
+  <div class="callout warn f" style="margin-top:auto">N — N: there's a problem… where do we store the <b>quantity</b>? Next slide 👉</div>
+</section>
+
+<section class="slide" data-part="cl" data-title="N-N and association class">
+  <div class="kicker">Classes · many-to-many</div>
+  <h2>N-N: the <span class="acc">association class</span></h2>
+  <svg class="dia" data-d="cl-nn"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <p class="f" data-f="2">The quantity belongs <b>neither</b> to the order <b>nor</b> to the dish… it belongs to the <b>link</b> between them.</p>
+      <div class="callout f" data-f="3">We attach an <b>association class</b> to the line, with a <b>dashed</b> line.</div>
+      <p class="small muted f" data-f="4">Bonus: it also keeps the <b>price at the time of the order</b> (the dish price may change tomorrow).</p>
+    </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="N-N: the 'class in the middle' version">
+  <div class="kicker">Classes · many-to-many</div>
+  <h2>Same thing, with a real class in the middle</h2>
+  <svg class="dia" data-d="cl-nn2" style="flex:none;height:420px"></svg>
+  <p class="lead f" data-f="5">An order contains <b>1..*</b> lines, each line refers to <b>1</b> dish. This is the version we keep for Yumi.</p>
+</section>
+
+<section class="slide" data-part="cl" data-title="Aggregation">
+  <div class="kicker">Classes · aggregation</div>
+  <h2>Aggregation ◇: a whole… whose parts <span class="acc">can live alone</span></h2>
+  <svg class="dia" data-d="cl-agg" style="flex:none;height:390px"></svg>
+  <div class="grid2">
+    <div class="callout f" data-f="4">🗑️ I delete the "Desserts" category… the <b>Tiramisu still exists</b> (with no category).</div>
+    <div class="callout ok f" data-f="5">🎵 In real life: a <b>Playlist</b> ◇ <b>Songs</b>. Deleting the playlist doesn't delete the songs.</div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Composition">
+  <div class="kicker">Classes · composition</div>
+  <h2>Composition ◆: the parts <span class="acc">die with the whole</span></h2>
+  <svg class="dia" data-d="cl-comp" style="flex:none;height:390px"></svg>
+  <div class="grid2">
+    <div class="callout f" data-f="4">🗑️ I cancel order #42… its <b>lines no longer make sense</b>: they disappear with it.</div>
+    <div class="callout ok f" data-f="5">🏠 In real life: a <b>House</b> ◆ <b>Rooms</b>. No kitchen floating around without a house.</div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Aggregation vs composition">
+  <div class="kicker">Classes · the deciding test</div>
+  <h2>The <span class="acc">delete test</span> 💥</h2>
+  <p class="lead">"If I delete the whole, what happens to the parts?"</p>
+  <div class="grid2" style="margin-top:6px">
+    <div class="card f trig" data-f="1">
+      <div class="tag">Aggregation ◇</div>
+      <div class="row mid" style="margin-top:14px;gap:18px">
+        <div class="card die" style="padding:14px 20px;flex:none"><b>Desserts</b></div>
+        <span class="mono muted">◇──</span>
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <span class="pill live">Tiramisu</span><span class="pill live">Cookie</span><span class="pill live">Flan</span>
+        </div>
+      </div>
+      <p class="small" style="margin-top:16px">✅ The dishes <b>survive</b> (category = empty)</p>
+    </div>
+    <div class="card f trig" data-f="2">
+      <div class="tag">Composition ◆</div>
+      <div class="row mid" style="margin-top:14px;gap:18px">
+        <div class="card die" style="padding:14px 20px;flex:none"><b>Order 42</b></div>
+        <span class="mono muted">◆──</span>
+        <div class="row" style="gap:10px;flex-wrap:wrap">
+          <span class="pill die">2 × Pizza</span><span class="pill die">1 × Tiramisu</span>
+        </div>
+      </div>
+      <p class="small" style="margin-top:16px">💀 The lines <b>disappear</b> with the order</p>
+    </div>
+  </div>
+  <table class="t f" data-f="3" style="margin-top:4px">
+    <tr><th></th><th>Aggregation ◇</th><th>Composition ◆</th></tr>
+    <tr><td>Can a part exist on its own?</td><td>✅ yes</td><td>❌ no</td></tr>
+    <tr><td>Can a part have several "wholes"?</td><td>✅ possible</td><td>❌ a single owner (multiplicity 1)</td></tr>
+    <tr><td>In SQL (part 3)</td><td class="mono c-sql">ON DELETE SET NULL</td><td class="mono c-sql">ON DELETE CASCADE</td></tr>
+  </table>
+</section>
+
+<section class="slide" data-part="cl" data-title="Inheritance">
+  <div class="kicker">Classes · inheritance (generalization)</div>
+  <h2>Inheritance ▷: "<span class="acc">is a</span>"</h2>
+  <svg class="dia" data-d="cl-gen"></svg>
+  <div class="row eq" style="gap:20px;align-items:stretch">
+      <p class="f" data-f="5">A Customer <b>is a</b> User. A Courier <b>is a</b> User.</p>
+      <div class="callout f" data-f="5">Children <b>inherit</b> <code>name</code>, <code>email</code>, <code>logIn()</code>… we <b>don't repeat</b> them.</div>
+      <pre class="code sm f" data-f="6" data-lang="js" style="flex:1.5">class Customer extends User {
+  #address;
+  #phone;
+}</pre>
+      <p class="small muted f" data-f="6">⚠️ Test: if the sentence "X <b>is a</b> Y" sounds wrong, it's not inheritance.</p>
+    </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="Dependency">
+  <div class="kicker">Classes · dependency</div>
+  <h2>Dependency ┄▸: "<span class="acc">uses</span>", just for one action</h2>
+  <svg class="dia" data-d="cl-dep" style="flex:none;height:330px"></svg>
+  <div class="row" style="gap:28px">
+    <pre class="code sm f" data-f="3" data-lang="js" style="flex:1.2">pay(sp) {               // sp comes in as a parameter…
+  return sp.pay(this.total());
+}                        // …and is forgotten right away</pre>
+    <div class="col" style="flex:1">
+      <div class="callout f" data-f="3">Order <b>doesn't keep</b> a PaymentService as an attribute: it only uses it inside <code>pay()</code>.</div>
+      <div class="callout warn f" data-f="4">It's the <b>weakest</b> link. And in SQL… it produces <b>nothing</b>!</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="cl" data-title="The complete class diagram">
+  <div class="kicker">Classes · Yumi</div>
+  <h2 style="font-size:42px">Yumi's complete class diagram</h2>
+  <svg class="dia" data-d="cl-full"></svg>
+</section>
+
+<section class="slide" data-part="cl" data-title="Reading the diagram out loud">
+  <div class="kicker">Classes · Yumi</div>
+  <h2>Can we read it out loud? 🗣️</h2>
+  <ul class="clean" style="margin-top:6px">
+    <li class="f">A <b>customer</b> places <b class="mono c-intro">0..*</b> orders; an order is placed by <b class="mono c-intro">1</b> customer.</li>
+    <li class="f">An order is delivered by <b class="mono c-intro">0..1</b> courier (not assigned yet = none).</li>
+    <li class="f">An order <b>is made of</b> <b class="mono c-intro">1..*</b> lines ◆ (no order, no line).</li>
+    <li class="f">Each line refers to <b class="mono c-intro">1</b> dish; a dish appears in <b class="mono c-intro">0..*</b> lines.</li>
+    <li class="f">A category <b>groups</b> dishes ◇; a dish has <b class="mono c-intro">0..1</b> category.</li>
+    <li class="f">Customer and Courier <b>are</b> Users ▷ (abstract).</li>
+    <li class="f">Order <b>uses</b> PaymentService to pay ┄▸.</li>
+  </ul>
+</section>
+
+<section class="slide" data-part="cl" data-title="Common mistakes (classes)">
+  <div class="kicker">Classes · pitfalls</div>
+  <h2>Mistakes to avoid</h2>
+  <div class="grid2" style="margin-top:8px">
+    <ul class="clean">
+      <li class="ko f">Putting <code>customerId</code> in Order: in UML, <b>the line is enough</b>! Foreign keys belong to SQL.</li>
+      <li class="ko f">Naming a class in the <b>plural</b> (<code>Dishes</code>)</li>
+      <li class="ko f">Forgetting <b>multiplicities</b> (on both ends!)</li>
+    </ul>
+    <ul class="clean">
+      <li class="ko f">Using inheritance for "<b>has a</b>" (an Order <i>is</i> not a Customer)</li>
+      <li class="ko f">Putting ◆ everywhere: composition is <b>rare</b></li>
+      <li class="ko f">Storing a <b>list</b> in an attribute (<code>dishes : string</code>) instead of a relationship</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================ PART 3: SQL ============================ -->
+<section class="slide center" data-part="sql" data-title="Part 3 — To SQL">
+  <div class="kicker rise" style="justify-content:center">Part 3</div>
+  <h1 class="rise" style="--d:.1s">From the class diagram<br>to <span class="acc">SQL</span></h1>
+  <p class="lead rise" style="--d:.25s">Every element of the drawing has a translation. Just follow the rules.</p>
+</section>
+
+<section class="slide" data-part="sql" data-title="The mapping rules">
+  <div class="kicker">SQL · the translation table</div>
+  <h2>UML ➜ SQL: the mapping rules</h2>
+  <table class="t" style="font-size:21px;margin-top:2px">
+    <tr><th>In the UML diagram</th><th>In the database</th></tr>
+    <tr class="f"><td><b>Class</b></td><td><b>Table</b> (name in <code>snake_case</code>)</td></tr>
+    <tr class="f"><td><b>Attribute</b></td><td><b>Column</b> with an SQL type</td></tr>
+    <tr class="f"><td><code>id</code></td><td><b>PRIMARY KEY</b> (usually <code>AUTO_INCREMENT</code>)</td></tr>
+    <tr class="f"><td><b>1 — N association</b></td><td><b>FOREIGN KEY</b> on the <b>N</b> side (the * side)</td></tr>
+    <tr class="f"><td>Multiplicity <code>1</code> / <code>0..1</code></td><td>FK <code>NOT NULL</code> / FK <code>NULL</code></td></tr>
+    <tr class="f"><td><b>N — N association</b> (+ association class)</td><td><b>Junction table</b>: 2 FKs = composite PK (+ its columns)</td></tr>
+    <tr class="f"><td><b>Aggregation</b> ◇ / <b>Composition</b> ◆</td><td>FK + <code>ON DELETE SET NULL</code> / <code>ON DELETE CASCADE</code></td></tr>
+    <tr class="f"><td><b>Inheritance</b> ▷</td><td>3 strategies (our pick: <b>one table per class</b>)</td></tr>
+    <tr class="f"><td><b>Dependency</b>, operations, visibility</td><td><b>Nothing</b>: they live in the code (PHP, JS)</td></tr>
+  </table>
+</section>
+
+<section class="slide" data-part="sql" data-title="Types">
+  <div class="kicker">SQL · types (MySQL)</div>
+  <h2>Picking the right column type</h2>
+  <div class="row" style="gap:30px">
+    <table class="t" style="flex:1.2">
+      <tr><th>UML</th><th>MySQL</th><th>Example</th></tr>
+      <tr><td class="sym">string</td><td class="mono c-sql">VARCHAR(n)</td><td class="muted">name VARCHAR(100)</td></tr>
+      <tr><td class="sym">int</td><td class="mono c-sql">INT</td><td class="muted">quantity INT</td></tr>
+      <tr><td class="sym">decimal</td><td class="mono c-sql">DECIMAL(6,2)</td><td class="muted">price: 9999.99 max</td></tr>
+      <tr><td class="sym">bool</td><td class="mono c-sql">BOOLEAN</td><td class="muted">available</td></tr>
+      <tr><td class="sym">datetime</td><td class="mono c-sql">DATETIME</td><td class="muted">order_date</td></tr>
+      <tr><td class="sym">fixed list</td><td class="mono c-sql">ENUM(…)</td><td class="muted">status</td></tr>
+    </table>
+    <div class="col" style="flex:1">
+      <div class="callout bad f">💸 <b>Never use FLOAT for money!</b> 0.1 + 0.2 = 0.30000000000000004. Use <code>DECIMAL</code>.</div>
+      <div class="callout f">🐍 Conventions: <b>singular</b> table names in <code>snake_case</code>, key <code>id</code>, FK named <code>other_table_id</code>.</div>
+      <div class="callout warn f">🚫 Avoid reserved words: <code>order</code>, <code>user</code>, <code>group</code>, <code>date</code>… (that's why we use <code>customer_order</code> and <code>app_user</code>)</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 1: class → table">
+  <div class="kicker">SQL · rule 1</div>
+  <h2>A class becomes a table</h2>
+  <div class="row mid grow" style="gap:30px">
+    <svg class="dia" data-d="sql-r1" style="flex:0 0 380px;height:200px"></svg>
+    <div class="xl acc f" data-f="1">➜</div>
+    <pre class="code f" data-f="1" data-lang="sql" style="flex:1">CREATE TABLE category (
+  <mark>id    INT AUTO_INCREMENT PRIMARY KEY</mark>,
+  label VARCHAR(50) NOT NULL UNIQUE
+) ENGINE=InnoDB;</pre>
+  </div>
+  <div class="grid3">
+    <div class="callout f" data-f="2"><b>PRIMARY KEY</b>: identifies each row, unique, never NULL.</div>
+    <div class="callout f" data-f="3"><b>AUTO_INCREMENT</b>: MySQL numbers the rows for you (1, 2, 3…).</div>
+    <div class="callout f" data-f="4"><b>ENGINE=InnoDB</b>: required for foreign keys to actually work.</div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 2: 1-N → foreign key">
+  <div class="kicker">SQL · rule 2</div>
+  <h2>1 — N: the foreign key goes on the <span class="acc">N</span> side</h2>
+  <svg class="dia" data-d="sql-1n" style="flex:none;height:150px"></svg>
+  <div class="row mid" style="gap:40px;justify-content:center">
+    <div class="tbl"><div class="h">customer</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">address<i>VARCHAR</i></div><div class="c">phone<i>VARCHAR</i></div></div>
+    <div class="xl acc f" data-f="2">⟵</div>
+    <div class="tbl"><div class="h">customer_order</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">order_date<i>DATETIME</i></div><div class="c">status<i>ENUM</i></div><div class="c f pop flash" data-f="2" style="--acc:var(--sql)"><span class="fk">customer_id</span><i>FK ➜ customer.id</i></div></div>
+  </div>
+  <div class="grid2">
+    <div class="callout f" data-f="1">❓ Why not in <code>customer</code>? A customer has <b>many</b> orders: a column holds only <b>one</b> value.</div>
+    <div class="callout ok f" data-f="3">🧠 "<b>The child carries the parent's name</b>": each order knows which customer it belongs to.</div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 3: 1 or 0..1 → NOT NULL or NULL">
+  <div class="kicker">SQL · rule 3</div>
+  <h2>The multiplicity decides: <code>NOT NULL</code> or <code>NULL</code></h2>
+  <div class="grid2" style="margin-top:4px">
+    <div class="col">
+      <svg class="dia" data-d="sql-1n" style="flex:none;height:120px"></svg>
+      <p>Customer side: <b class="mono c-intro">1</b> ➜ an order <b>always</b> has a customer.</p>
+      <pre class="code sm" data-lang="sql">customer_id INT <mark>NOT NULL</mark>,
+FOREIGN KEY (customer_id) REFERENCES customer(id)</pre>
+    </div>
+    <div class="col f">
+      <svg class="dia" data-d="sql-01" style="flex:none;height:120px"></svg>
+      <p>Courier side: <b class="mono c-intro">0..1</b> ➜ no courier yet = allowed.</p>
+      <pre class="code sm" data-lang="sql">courier_id INT <mark>NULL</mark>,
+FOREIGN KEY (courier_id) REFERENCES courier(id)
+  ON DELETE SET NULL</pre>
+    </div>
+  </div>
+  <div class="callout f" style="margin-top:auto">📏 The <b>minimum</b> of the multiplicity decides: <b>0</b> ➜ <code>NULL</code> allowed, <b>1</b> ➜ <code>NOT NULL</code>.</div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 4: N-N → junction table">
+  <div class="kicker">SQL · rule 4</div>
+  <h2>N — N: a <span class="acc">junction table</span> in the middle</h2>
+  <svg class="dia" data-d="sql-nn" style="flex:none;height:110px"></svg>
+  <div class="row mid" style="gap:22px;justify-content:center">
+    <div class="tbl"><div class="h">customer_order</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">…</div></div>
+    <div class="xl acc f" data-f="1">⟵</div>
+    <div class="tbl f pop" data-f="1" style="border-width:3px;box-shadow:0 0 40px -10px var(--sql)"><div class="h">order_line</div>
+      <div class="c"><span class="pk fk">order_id</span><i>PK + FK</i></div>
+      <div class="c"><span class="pk fk">dish_id</span><i>PK + FK</i></div>
+      <div class="c f" data-f="2">quantity<i>INT</i></div>
+      <div class="c f" data-f="2">unit_price<i>DECIMAL</i></div></div>
+    <div class="xl acc f" data-f="1">⟶</div>
+    <div class="tbl"><div class="h">dish</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">…</div></div>
+  </div>
+  <div class="grid3">
+    <div class="callout f" data-f="1">A table with <b>2 foreign keys</b>, one to each side.</div>
+    <div class="callout f" data-f="2">The association class attributes become its <b>columns</b>.</div>
+    <div class="callout ok f" data-f="3"><b>Composite PK</b> (order_id, dish_id): the same dish can't appear twice in one order.</div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 4: the code">
+  <div class="kicker">SQL · rule 4</div>
+  <h2>The junction table, in SQL</h2>
+  <pre class="code" data-lang="sql">CREATE TABLE order_line (
+  order_id   INT NOT NULL,
+  dish_id    INT NOT NULL,
+  quantity   INT NOT NULL CHECK (quantity > 0),
+  unit_price DECIMAL(6,2) NOT NULL,             -- price at order time
+  <mark>PRIMARY KEY (order_id, dish_id)</mark>,                -- composite PK
+  FOREIGN KEY (order_id) REFERENCES customer_order(id) <mark class="v">ON DELETE CASCADE</mark>,
+  FOREIGN KEY (dish_id)  REFERENCES dish(id)           <mark class="r">ON DELETE RESTRICT</mark>
+) ENGINE=InnoDB;</pre>
+  <div class="grid2">
+    <div class="callout f" style="--acc:var(--cl)"><b class="c-cl">CASCADE</b>: this is the <b>composition</b> ◆ — a deleted order takes its lines with it.</div>
+    <div class="callout bad f"><b class="c-bad">RESTRICT</b>: you can't delete a dish that was already ordered (set <code>available = FALSE</code> instead).</div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 5: aggregation and composition">
+  <div class="kicker">SQL · rule 5</div>
+  <h2>◇ and ◆ in SQL: it's all about <code>ON DELETE</code></h2>
+  <div class="grid2" style="margin-top:4px">
+    <div class="col">
+      <svg class="dia" data-d="sql-agg" style="flex:none;height:110px"></svg>
+      <pre class="code sm" data-lang="sql">-- in the dish table
+category_id INT <mark>NULL</mark>,
+FOREIGN KEY (category_id)
+  REFERENCES category(id)
+  <mark>ON DELETE SET NULL</mark></pre>
+      <p class="small">The category is deleted ➜ the dish stays, <code>category_id</code> becomes <code>NULL</code>.</p>
+    </div>
+    <div class="col f">
+      <svg class="dia" data-d="sql-comp" style="flex:none;height:110px"></svg>
+      <pre class="code sm" data-lang="sql">-- in the order_line table
+order_id INT <mark class="v">NOT NULL</mark>,
+FOREIGN KEY (order_id)
+  REFERENCES customer_order(id)
+  <mark class="v">ON DELETE CASCADE</mark></pre>
+      <p class="small">The order is deleted ➜ its lines are deleted <b>automatically</b>.</p>
+    </div>
+  </div>
+  <table class="t f" style="font-size:20px">
+    <tr><th>ON DELETE…</th><th>When the parent is deleted</th><th>Used for</th></tr>
+    <tr><td class="mono c-sql">CASCADE</td><td>the children are deleted too</td><td>composition ◆</td></tr>
+    <tr><td class="mono c-sql">SET NULL</td><td>the children's FK becomes NULL</td><td>aggregation ◇, 0..1</td></tr>
+    <tr><td class="mono c-sql">RESTRICT <span class="dim">(default)</span></td><td>deletion refused while children exist</td><td>plain association</td></tr>
+  </table>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 6: inheritance, 3 strategies">
+  <div class="kicker">SQL · rule 6</div>
+  <h2>Inheritance: 3 possible strategies</h2>
+  <div class="grid3" style="margin-top:2px">
+    <div class="card f" data-f="1">
+      <div class="tag">A · Single table</div>
+      <div class="tbl" style="margin-top:12px;font-size:15px;min-width:0"><div class="h" style="font-size:16px">app_user</div><div class="c">id, name, email, password</div><div class="c"><b class="c-intro">type</b> ('customer' / 'courier')</div><div class="c dim">address NULL, phone NULL</div><div class="c dim">vehicle NULL, available NULL</div></div>
+      <p class="small" style="margin-top:12px">✅ simple, no joins<br>❌ lots of <b>NULLs</b>, NOT NULL impossible</p>
+    </div>
+    <div class="card glow f" data-f="2" style="--acc:var(--sql)">
+      <span class="sticker">OUR PICK</span>
+      <div class="tag">B · One table per class</div>
+      <div class="col" style="gap:8px;margin-top:12px">
+        <div class="tbl" style="font-size:15px;min-width:0"><div class="h" style="font-size:16px">app_user</div><div class="c">id, name, email, password</div></div>
+        <div class="row" style="gap:8px"><div class="tbl" style="font-size:15px;min-width:0;flex:1"><div class="h" style="font-size:16px">customer</div><div class="c"><span class="fk">id</span> PK+FK</div><div class="c">address…</div></div>
+        <div class="tbl" style="font-size:15px;min-width:0;flex:1"><div class="h" style="font-size:16px">courier</div><div class="c"><span class="fk">id</span> PK+FK</div><div class="c">vehicle…</div></div></div>
+      </div>
+      <p class="small" style="margin-top:12px">✅ clean, true to the UML, no useless NULLs<br>❌ one join to fetch everything</p>
+    </div>
+    <div class="card f" data-f="3">
+      <div class="tag">C · One table per concrete class</div>
+      <div class="col" style="gap:8px;margin-top:12px">
+        <div class="tbl" style="font-size:15px;min-width:0"><div class="h" style="font-size:16px">customer</div><div class="c" style="display:block">id, <b class="c-bad">name, email, pwd</b>, address…</div></div>
+        <div class="tbl" style="font-size:15px;min-width:0"><div class="h" style="font-size:16px">courier</div><div class="c" style="display:block">id, <b class="c-bad">name, email, pwd</b>, vehicle…</div></div>
+      </div>
+      <p class="small" style="margin-top:12px">✅ no joins<br>❌ <b>duplicated</b> columns, unique email hard to guarantee</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Rule 6: inheritance in SQL">
+  <div class="kicker">SQL · rule 6</div>
+  <h2>Strategy B: the primary key is <span class="acc">also</span> a foreign key</h2>
+  <div class="row grow" style="gap:30px">
+    <div class="col" style="flex:0 0 520px">
+      <svg class="dia" data-d="sql-gen" style="flex:none;height:230px"></svg>
+      <div class="callout f" data-f="2">Customer #7 <b>is</b> user #7: same <code>id</code> in both tables ➜ a <b>1 — 1</b> relationship.</div>
+      <div class="callout ok f" data-f="3">Delete the user ➜ <code>CASCADE</code> deletes their customer part.</div>
+    </div>
+    <pre class="code sm" data-lang="sql" style="flex:1">CREATE TABLE app_user (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  name     VARCHAR(100) NOT NULL,
+  email    VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL         -- hashed!
+) ENGINE=InnoDB;
+
+CREATE TABLE customer (
+  <mark>id      INT PRIMARY KEY</mark>,                -- no AUTO_INCREMENT
+  address VARCHAR(255) NOT NULL,
+  phone   VARCHAR(20),
+  <mark>FOREIGN KEY (id) REFERENCES app_user(id)</mark>
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- courier: same idea (vehicle, available)</pre>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="What does not become SQL">
+  <div class="kicker">SQL · rule 7</div>
+  <h2>What does <span class="acc">not</span> become SQL</h2>
+  <div class="grid3" style="margin-top:10px">
+    <div class="card top f"><div class="big-emoji">┄▸</div><h3 style="margin-top:12px">Dependency</h3><p class="muted">A link "for the duration of a method": nothing to store. No table, no FK.</p></div>
+    <div class="card top f"><div class="big-emoji">⚙️</div><h3 style="margin-top:12px">Operations</h3><p class="muted"><code>total()</code>, <code>pay()</code>… they are functions: they live in the PHP / JS code.</p></div>
+    <div class="card top f"><div class="big-emoji">🔒</div><h3 style="margin-top:12px">Visibility</h3><p class="muted"><code>+</code> <code>-</code> <code>#</code>: an object-oriented programming concept, not a database one.</p></div>
+  </div>
+  <div class="callout f" style="margin-top:auto">💡 The class diagram is used <b>twice</b>: for the database (data + links) <b>and</b> for the code (methods).</div>
+</section>
+
+<section class="slide" data-part="sql" data-title="The final relational schema">
+  <div class="kicker">SQL · Yumi</div>
+  <h2 style="font-size:42px">Yumi's relational schema: 7 tables</h2>
+  <div class="row" style="gap:18px;align-items:flex-start;margin-top:4px">
+    <div class="col" style="gap:16px;flex:1">
+      <div class="tbl rise" style="--d:.05s"><div class="h">app_user</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">name<i></i></div><div class="c">email<i>UNIQUE</i></div><div class="c">password<i></i></div></div>
+      <div class="row" style="gap:12px">
+        <div class="tbl rise" style="--d:.15s;min-width:0;flex:1"><div class="h">customer</div><div class="c"><span class="pk fk">id</span><i>PK·FK</i></div><div class="c">address</div><div class="c">phone</div></div>
+        <div class="tbl rise" style="--d:.25s;min-width:0;flex:1"><div class="h">courier</div><div class="c"><span class="pk fk">id</span><i>PK·FK</i></div><div class="c">vehicle</div><div class="c">available</div></div>
+      </div>
+    </div>
+    <div class="col" style="gap:16px;flex:1">
+      <div class="tbl rise" style="--d:.35s"><div class="h">customer_order</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">order_date</div><div class="c">status<i>ENUM</i></div><div class="c"><span class="fk">customer_id</span><i>➜ customer · NOT NULL</i></div><div class="c"><span class="fk">courier_id</span><i>➜ courier · NULL</i></div></div>
+      <div class="tbl rise" style="--d:.45s;border-width:3px"><div class="h">order_line</div><div class="c"><span class="pk fk">order_id</span><i>➜ customer_order · CASCADE</i></div><div class="c"><span class="pk fk">dish_id</span><i>➜ dish · RESTRICT</i></div><div class="c">quantity</div><div class="c">unit_price</div></div>
+    </div>
+    <div class="col" style="gap:16px;flex:1">
+      <div class="tbl rise" style="--d:.55s"><div class="h">dish</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">name</div><div class="c">price<i>DECIMAL</i></div><div class="c">available</div><div class="c"><span class="fk">category_id</span><i>➜ category · SET NULL</i></div></div>
+      <div class="tbl rise" style="--d:.65s"><div class="h">category</div><div class="c"><span class="pk">id</span><i>PK</i></div><div class="c">label<i>UNIQUE</i></div></div>
+      <p class="small muted">🟨 <span class="pk">PK</span> · 🟦 <span class="fk">FK</span><br>8 classes ➜ 7 tables<br>(PaymentService = dependency ➜ no table)</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Full SQL script (1/2)">
+  <div class="kicker">SQL · the full script (1/2)</div>
+  <div class="row grow" style="gap:20px">
+    <pre class="code sm" data-lang="sql" style="flex:1">-- ===============================================
+--  Yumi · creation script (MySQL 8 / MariaDB)
+-- ===============================================
+DROP DATABASE IF EXISTS yumi;
+CREATE DATABASE yumi CHARACTER SET utf8mb4;
+USE yumi;
+
+-- Inheritance (strategy B): User ◁ Customer, Courier
+CREATE TABLE app_user (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  name     VARCHAR(100) NOT NULL,
+  email    VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE customer (
+  id      INT PRIMARY KEY,
+  address VARCHAR(255) NOT NULL,
+  phone   VARCHAR(20),
+  FOREIGN KEY (id) REFERENCES app_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;</pre>
+    <pre class="code sm" data-lang="sql" style="flex:1">CREATE TABLE courier (
+  id        INT PRIMARY KEY,
+  vehicle   VARCHAR(50) NOT NULL,
+  available BOOLEAN NOT NULL DEFAULT TRUE,
+  FOREIGN KEY (id) REFERENCES app_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE category (
+  id    INT AUTO_INCREMENT PRIMARY KEY,
+  label VARCHAR(50) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+-- Aggregation Category ◇ Dish: optional FK + SET NULL
+CREATE TABLE dish (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(100) NOT NULL,
+  price       DECIMAL(6,2) NOT NULL CHECK (price >= 0),
+  available   BOOLEAN NOT NULL DEFAULT TRUE,
+  category_id INT NULL,
+  FOREIGN KEY (category_id) REFERENCES category(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB;</pre>
+  </div>
+  <p class="small muted">📌 Creation order: always the <b>parent</b> tables before the <b>child</b> tables (otherwise the FK points to nothing).</p>
+</section>
+
+<section class="slide" data-part="sql" data-title="Full SQL script (2/2)">
+  <div class="kicker">SQL · the full script (2/2)</div>
+  <div class="row grow" style="gap:20px">
+    <pre class="code sm" data-lang="sql" style="flex:1.15">-- Customer 1 —— 0..* Order      (FK NOT NULL)
+-- Courier 0..1 —— 0..* Order     (FK NULL)
+CREATE TABLE customer_order (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  order_date  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status      ENUM('pending','preparing',
+                   'delivering','delivered')
+              NOT NULL DEFAULT 'pending',
+  customer_id INT NOT NULL,
+  courier_id  INT NULL,
+  FOREIGN KEY (customer_id) REFERENCES customer(id),
+  FOREIGN KEY (courier_id)  REFERENCES courier(id)
+    ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Composition Order ◆ OrderLine + link to Dish
+CREATE TABLE order_line (
+  order_id   INT NOT NULL,
+  dish_id    INT NOT NULL,
+  quantity   INT NOT NULL CHECK (quantity > 0),
+  unit_price DECIMAL(6,2) NOT NULL,
+  PRIMARY KEY (order_id, dish_id),
+  FOREIGN KEY (order_id) REFERENCES customer_order(id)
+    ON DELETE CASCADE,
+  FOREIGN KEY (dish_id)  REFERENCES dish(id)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;</pre>
+    <div class="col" style="flex:.75;justify-content:center">
+      <div class="callout f">📝 <code>customer_id</code> without <code>ON DELETE</code> = <b>RESTRICT</b>: you can't delete a customer who has an order history.</div>
+      <div class="callout f">📅 The UML class <code>Order</code> becomes <code>customer_order</code> and <code>date</code> becomes <code>order_date</code>: clearer, and no reserved words.</div>
+      <div class="callout ok f">✅ Every line of the script maps to an element of the diagram. <b>Nothing is made up.</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Let's test it!">
+  <div class="kicker">SQL · testing</div>
+  <h2>Let's check that everything works 🧪</h2>
+  <div class="row grow" style="gap:20px">
+    <pre class="code sm" data-lang="sql" style="flex:1.1">INSERT INTO app_user (name, email, password)
+VALUES ('Sarah', 'sarah@mail.com', '$2y$10$...');
+INSERT INTO customer (id, address) VALUES (1, '12 Lilac Street');
+
+INSERT INTO category (label) VALUES ('Pizzas'), ('Desserts');
+INSERT INTO dish (name, price, category_id)
+VALUES ('Margherita', 11.50, 1), ('Tiramisu', 6.00, 2);
+
+INSERT INTO customer_order (customer_id) VALUES (1);
+INSERT INTO order_line VALUES (1, 1, 2, 11.50), (1, 2, 1, 6.00);
+
+-- Details of order #1
+SELECT d.name, ol.quantity,
+       ol.quantity * ol.unit_price AS subtotal
+FROM order_line ol
+JOIN dish d ON d.id = ol.dish_id
+WHERE ol.order_id = 1;</pre>
+    <div class="col" style="flex:.8">
+      <table class="t f" style="font-size:20px;font-family:var(--mono)">
+        <tr><th>name</th><th>quantity</th><th>subtotal</th></tr>
+        <tr><td>Margherita</td><td>2</td><td>23.00</td></tr>
+        <tr><td>Tiramisu</td><td>1</td><td>6.00</td></tr>
+      </table>
+      <pre class="code sm f" data-lang="sql">DELETE FROM category WHERE id = 2;
+-- ➜ Tiramisu.category_id = NULL  (◇)
+
+DELETE FROM customer_order WHERE id = 1;
+-- ➜ its 2 lines are deleted too (◆)</pre>
+      <div class="callout ok f">The UML relationships are <b>really</b> enforced by the database. 🎉</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Common mistakes (SQL)">
+  <div class="kicker">SQL · pitfalls</div>
+  <h2>SQL mistakes to avoid</h2>
+  <div class="grid2" style="margin-top:8px">
+    <ul class="clean">
+      <li class="ko f">Storing a list in a column: <code>dishes = "1,4,7"</code> ➜ junction table!</li>
+      <li class="ko f">Putting the FK on the <b>wrong side</b> (in <code>customer</code> instead of <code>customer_order</code>)</li>
+      <li class="ko f"><code>FLOAT</code> for a price</li>
+    </ul>
+    <ul class="clean">
+      <li class="ko f">Creating <code>customer_order</code> before <code>customer</code> ➜ FK error</li>
+      <li class="ko f">Putting <code>ON DELETE CASCADE</code> everywhere (you lose the history!)</li>
+      <li class="ko f">Naming a table <code>order</code> or <code>user</code> (reserved words)</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Cheat sheet UML → SQL">
+  <div class="kicker">Cheat sheet 📌</div>
+  <h2>Everything on one slide</h2>
+  <div class="grid3" style="margin-top:4px">
+    <div class="card top" style="--acc:var(--uc)">
+      <h3 class="c-uc">Use cases</h3>
+      <ul class="clean" style="margin-top:10px;--acc:var(--uc)">
+        <li style="font-size:24px">Actor = a <b>role</b></li>
+        <li style="font-size:24px">Use case = <b>verb</b> + object</li>
+        <li style="font-size:24px">«include»: <b>mandatory</b>, base ┄▸ included</li>
+        <li style="font-size:24px">«extend»: <b>optional</b>, option ┄▸ base</li>
+        <li style="font-size:24px">▷: "is a kind of"</li>
+      </ul>
+    </div>
+    <div class="card top" style="--acc:var(--cl)">
+      <h3 class="c-cl">Classes</h3>
+      <ul class="clean" style="margin-top:10px;--acc:var(--cl)">
+        <li style="font-size:24px">— association + multiplicities</li>
+        <li style="font-size:24px">◇ aggregation: parts <b>survive</b></li>
+        <li style="font-size:24px">◆ composition: parts <b>die</b></li>
+        <li style="font-size:24px">▷ inheritance: "<b>is a</b>"</li>
+        <li style="font-size:24px">┄▸ dependency: "<b>uses</b>"</li>
+      </ul>
+    </div>
+    <div class="card top" style="--acc:var(--sql)">
+      <h3 class="c-sql">SQL</h3>
+      <ul class="clean" style="margin-top:10px;--acc:var(--sql)">
+        <li style="font-size:24px">Class ➜ table, id ➜ PK</li>
+        <li style="font-size:24px">1-N ➜ FK on the <b>N</b> side</li>
+        <li style="font-size:24px">0..1 ➜ NULL · 1 ➜ NOT NULL</li>
+        <li style="font-size:24px">N-N ➜ <b>junction</b> table</li>
+        <li style="font-size:24px">◆ CASCADE · ◇ SET NULL</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row" style="margin-top:auto;gap:14px">
+    <div class="callout f" style="flex:1"><span class="num">1</span>&nbsp; <b>Verbs</b> ➜ use cases</div>
+    <div class="callout f" style="flex:1"><span class="num">2</span>&nbsp; <b>Nouns</b> ➜ classes</div>
+    <div class="callout f" style="flex:1"><span class="num">3</span>&nbsp; <b>2 questions</b> ➜ multiplicities</div>
+    <div class="callout f" style="flex:1"><span class="num">4</span>&nbsp; <b>Rules</b> ➜ SQL</div>
+  </div>
+</section>
+
+<section class="slide" data-part="sql" data-title="Your turn!">
+  <div class="kicker">Your turn 🚀</div>
+  <h2>Exercise: the "BiblioNet" media library</h2>
+  <div class="card" style="margin-top:4px">
+    <p style="font-size:25px;line-height:1.6">A <b>visitor</b> can search for a document. A <b>member</b> (a registered visitor) borrows one or more <b>documents</b>; a loan has a start date and a return date. A document is either a <b>book</b> (ISBN, number of pages) or a <b>DVD</b> (duration). It belongs to a <b>shelf</b> (a shelf can be deleted without losing its documents). If a document is already on loan, the member <i>may</i> reserve it. The <b>librarian</b> manages the catalogue; they must be logged in.</p>
+  </div>
+  <div class="grid3">
+    <div class="callout f" style="--acc:var(--uc)"><b>1.</b> The <b class="c-uc">use case</b> diagram (with one «include», one «extend» and one generalization)</div>
+    <div class="callout f" style="--acc:var(--cl)"><b>2.</b> The <b class="c-cl">class</b> diagram with every multiplicity</div>
+    <div class="callout f" style="--acc:var(--sql)"><b>3.</b> The full <b class="c-sql">SQL script</b> + 3 test INSERTs</div>
+  </div>
+  <p class="small muted f">🛠️ Tools: <b>draw.io</b> (diagrams.net), <b>PlantUML</b>, <b>Mermaid</b>, or pen and paper. Then <b>MySQL Workbench</b> / phpMyAdmin to test.</p>
+</section>
+
+<section class="slide center" data-part="sql" data-title="The end">
+  <div class="big-emoji rise">🎓</div>
+  <h1 class="rise" style="--d:.1s">Well done!</h1>
+  <p class="lead rise" style="--d:.25s">You can go from the <b class="c-uc">need</b> to the <b class="c-cl">model</b>… and then to <b class="c-sql">SQL</b>.</p>
+  <div class="hero-tags rise" style="--d:.4s;justify-content:center;margin-top:16px">
+    <span class="pill uc">WHO does WHAT?</span><span class="pill cl">WHICH data?</span><span class="pill sql">WHICH tables?</span>
+  </div>
+  <p class="small dim rise" style="--d:.55s;margin-top:20px">Next step: apply all of this to your own project 💪</p>
+</section>
+
+</div>
+<div id="barbg"></div><div id="bar"></div><div id="count"></div><div id="help"></div><div id="part"></div><div id="hint"></div><div id="ov"></div>
+<script>
+window.UI = {
+  help: "→ / space: next · ←: back · O: overview · F: fullscreen",
+  hint: "▸ more",
+  ovHelp: "Overview — click a slide to jump to it (O or Esc to close)",
+  system: "system",
+};
+window.PARTS = { intro: "Introduction", uc: "Part 1 · Use cases", cl: "Part 2 · Class diagram", sql: "Part 3 · To SQL" };
+window.T = {
+  C_user: "User", C_customer: "Customer", C_courier: "Courier", C_order: "Order", C_line: "OrderLine",
+  C_dish: "Dish", C_cat: "Category", C_pay: "PaymentService",
+  f_id: "id", f_name: "name", f_email: "email", f_pwd: "password", f_addr: "address", f_phone: "phone",
+  f_vehicle: "vehicle", f_avail: "available", f_date: "date", f_status: "status", f_qty: "quantity",
+  f_unit: "unitPrice", f_price: "price", f_label: "label", f_veg: "vegetarian",
+  m_login: "logIn()", m_order: "placeOrder()", m_deliver: "deliver()", m_total: "total()", m_pay: "pay",
+  m_subtotal: "subtotal()", m_amount: "amount", m_ttc: "getPriceInclTax()", m_isAvail: "isAvailable()",
+  r_places: "places ▸", r_delivers: "delivers ▸", r_contains: "contains ▸", r_concerns: "refers to ▸", r_groups: "groups ▸",
+  instanceOf: "«instance of»",
+  n_name: "① Class name\nsingular, in PascalCase",
+  n_attrs: "② Attributes = the data\nvisibility  name : type",
+  n_ops: "③ Operations = the actions\nname(parameters) : return",
+  n_assocName: "Association name\n= a verb, ▸ reading direction",
+  n_assocMult: "Multiplicities: \"how many?\"\n(details on the next slides)",
+  n_mult1: "ONE customer places\nzero or more orders",
+  n_mult2: "ONE order is placed\nby exactly 1 customer",
+  n_where: "Where do we store the quantity?\n\"2 pizzas, 1 tiramisu\"\nnot in Order, not in Dish…",
+  n_nn2: "N-N = two 1-N relationships with a class in between.\nThat's exactly the future SQL junction table!",
+  n_aggDiamond: "◇ EMPTY diamond\non the \"whole\" side (container)",
+  n_aggMult: "0..1: a dish may have\nno category → it lives alone",
+  n_compDiamond: "◆ FILLED diamond\non the \"whole\" side (the owner)",
+  n_compMult: "\"whole\" side: always 1\na line belongs to ONE single order",
+  n_genTri: "EMPTY triangle\npointing to the parent",
+  n_genAbs: "Italics + «abstract»:\nwe never create a\nplain \"User\"",
+  n_dep: "Dashed arrow = \"uses\"\njust for one method call",
+  sys: "Yumi", sysFull: "Yumi system",
+  a_visitor: "Visitor", a_customer: "Customer", a_courier: "Courier", a_manager: "Manager", a_payment: "Payment\nservice",
+  u_browse: "Browse the menu", u_signup: "Create an account", u_order: "Place an\norder", u_track: "Track my\norder",
+  u_deliver: "Deliver an\norder", u_manage: "Manage dishes\nand categories", u_promo: "Apply a\npromo code",
+  u_pay: "Pay online", u_auth: "Log in", u_card: "Pay by card", u_paypal: "Pay with PayPal",
+  n_actor: "① Actor: someone (or\nsomething) using the\nsystem from outside",
+  n_case: "② Use case: an action\nthat gives the actor\na useful result",
+  n_system: "③ System: the app's\nboundary. Inside = what\nwe build",
+  n_assoc: "④ Association: the actor\ntakes part in this use case",
+  n_include: "Arrow from the BASE case\nto the INCLUDED case (mandatory)",
+  n_extendCond: "Condition:\n{ the customer has a valid code }",
+  n_extendDir: "Arrow from the OPTION\nto the base case",
+};
+
+/* All diagrams of the deck. Positions are shared, labels come from window.T (one dictionary per language). */
+window.DIAGRAMS = (function (T) {
+  const D = {};
+  const a = (vis, n, ty) => `${vis} ${n} : ${ty}`;
+
+  /* ---------------- reusable class definitions (full Yumi model) ---------------- */
+  const user = { id: "user", name: T.C_user, abstract: true, stereo: "«abstract»", tone: "cl",
+    attrs: [a("#", T.f_id, "int"), a("#", T.f_name, "string"), a("#", T.f_email, "string"), a("#", T.f_pwd, "string")],
+    ops: [`+ ${T.m_login} : bool`] };
+  const customer = { id: "customer", name: T.C_customer, attrs: [a("-", T.f_addr, "string"), a("-", T.f_phone, "string")], ops: [`+ ${T.m_order} : ${T.C_order}`] };
+  const courier = { id: "courier", name: T.C_courier, attrs: [a("-", T.f_vehicle, "string"), a("-", T.f_avail, "bool")], ops: [`+ ${T.m_deliver} : void`] };
+  const order = { id: "order", name: T.C_order, attrs: [a("-", T.f_id, "int"), a("-", T.f_date, "datetime"), a("-", T.f_status, "string")], ops: [`+ ${T.m_total} : decimal`, `+ ${T.m_pay}(sp) : bool`] };
+  const pay = { id: "pay", name: T.C_pay, stereo: "«service»", tone: "gray", attrs: [], ops: [`+ ${T.m_pay}(${T.m_amount}) : bool`] };
+  const line = { id: "line", name: T.C_line, tone: "sql", attrs: [a("-", T.f_qty, "int"), a("-", T.f_unit, "decimal")], ops: [`+ ${T.m_subtotal} : decimal`] };
+  const dish = { id: "dish", name: T.C_dish, attrs: [a("-", T.f_id, "int"), a("-", T.f_name, "string"), a("-", T.f_price, "decimal"), a("-", T.f_avail, "bool")], ops: null };
+  const cat = { id: "cat", name: T.C_cat, attrs: [a("-", T.f_id, "int"), a("-", T.f_label, "string")], ops: null };
+  const at = (c, x, y, w, extra = {}) => ({ ...c, x, y, w, ...extra });
+
+  const FULL = [
+    at(user, 150, 10, 290), at(customer, 0, 300, 280), at(courier, 330, 300, 270),
+    at(order, 770, 280, 290), at(pay, 1200, 10, 310), at(line, 1200, 300, 310),
+    at(dish, 1200, 560, 310), at(cat, 770, 587, 260),
+  ];
+  const FULL_RELS = [
+    { a: "customer", b: "user", type: "gen", via: [[140, 268], [295, 268]], step: 2 },
+    { a: "courier", b: "user", type: "gen", via: [[465, 268], [295, 268]], step: 2 },
+    { a: "customer", b: "order", via: [[140, 540], [830, 540]], bo: [-85, 0], ma: "1", mb: "0..*", label: T.r_places, step: 3 },
+    { a: "courier", b: "order", bo: [0, -7], ma: "0..1", mb: "0..*", label: T.r_delivers, step: 3 },
+    { a: "line", b: "dish", ma: "0..*", mb: "1", label: T.r_concerns, step: 3 },
+    { a: "order", b: "line", type: "comp", ao: [0, -7], ma: "1", mb: "1..*", label: T.r_contains, step: 4 },
+    { a: "cat", b: "dish", type: "agg", ma: "0..1", mb: "0..*", label: T.r_groups, step: 4 },
+    { a: "order", b: "pay", type: "dep", via: [[915, 68.5]], step: 5 },
+  ];
+  D["cl-full"] = { kind: "class", w: 1520, h: 760, classes: FULL.map((c) => ({ ...c, step: 1 })), rels: FULL_RELS };
+  D["cl-boxes"] = { kind: "class", w: 1520, h: 760, classes: FULL.map((c, i) => ({ ...c, step: i + 1 })), rels: [] };
+
+  /* ---------------- hero (title slide, auto animation) ---------------- */
+  D.hero = { kind: "class", w: 760, h: 560, auto: true,
+    classes: [
+      { id: "u", name: T.C_user, abstract: true, x: 250, y: 10, w: 250, attrs: [a("#", T.f_name, "string"), a("#", T.f_email, "string")], ops: null, step: 0 },
+      { id: "c", name: T.C_customer, x: 30, y: 230, w: 230, attrs: [a("-", T.f_addr, "string")], ops: null, step: 1 },
+      { id: "o", name: T.C_order, x: 480, y: 216.5, w: 260, attrs: [a("-", T.f_date, "datetime"), a("-", T.f_status, "string")], ops: null, step: 2 },
+      { id: "d", name: T.C_dish, x: 480, y: 430, w: 260, attrs: [a("-", T.f_name, "string"), a("-", T.f_price, "decimal")], ops: null, step: 3 },
+    ],
+    rels: [
+      { a: "c", b: "u", type: "gen", via: [[145, 180], [375, 180]], step: 1.5 },
+      { a: "c", b: "o", ma: "1", mb: "0..*", label: T.r_places, step: 2.5 },
+      { a: "o", b: "d", ma: "0..*", mb: "1..*", label: T.r_contains, step: 3.5 },
+    ] };
+
+  /* ---------------- class diagram focus slides ---------------- */
+  D["cl-obj"] = { kind: "class", w: 1120, h: 490,
+    classes: [
+      { id: "p", name: T.C_dish, x: 20, y: 170, w: 300, attrs: [a("-", T.f_name, "string"), a("-", T.f_price, "decimal"), a("-", T.f_veg, "bool")], ops: null, step: 1, hl: true },
+      { id: "o1", obj: true, tone: "gray", name: `margherita : ${T.C_dish}`, x: 720, y: 0, w: 390, attrs: [`${T.f_name} = "Margherita"`, `${T.f_price} = 11.50`, `${T.f_veg} = true`], ops: null, step: 2 },
+      { id: "o2", obj: true, tone: "gray", name: `burger : ${T.C_dish}`, x: 720, y: 170, w: 390, attrs: [`${T.f_name} = "Burger Yumi"`, `${T.f_price} = 14.90`, `${T.f_veg} = false`], ops: null, step: 3 },
+      { id: "o3", obj: true, tone: "gray", name: `tiramisu : ${T.C_dish}`, x: 720, y: 340, w: 390, attrs: [`${T.f_name} = "Tiramisu"`, `${T.f_price} = 6.00`, `${T.f_veg} = true`], ops: null, step: 4 },
+    ],
+    rels: [
+      { a: "o1", b: "p", type: "dep", label: " ", step: 2 },
+      { a: "o2", b: "p", type: "dep", label: T.instanceOf, step: 3 },
+      { a: "o3", b: "p", type: "dep", label: " ", step: 4 },
+    ] };
+
+  D["cl-anatomy"] = { kind: "class", w: 1220, h: 330,
+    classes: [{ id: "p", name: T.C_dish, x: 430, y: 40, w: 380,
+      attrs: [a("-", T.f_id, "int"), a("-", T.f_name, "string"), a("-", T.f_price, "decimal"), a("-", T.f_avail, "bool")],
+      ops: [`+ ${T.m_ttc} : decimal`, `+ ${T.m_isAvail} : bool`] }],
+    notes: [
+      { x: 0, y: 20, w: 360, text: T.n_name, to: [430, 63], step: 1, color: "cl" },
+      { x: 880, y: 90, w: 340, text: T.n_attrs, to: [810, 150], step: 2, color: "intro" },
+      { x: 0, y: 220, w: 360, text: T.n_ops, to: [430, 243], step: 3, color: "uc" },
+    ] };
+
+  const cust2 = { id: "customer", name: T.C_customer, x: 80, y: 120, w: 290, attrs: [a("-", T.f_addr, "string"), a("-", T.f_phone, "string")], ops: null };
+  const ord2 = { id: "order", name: T.C_order, x: 820, y: 106.5, w: 290, attrs: [a("-", T.f_id, "int"), a("-", T.f_date, "datetime"), a("-", T.f_status, "string")], ops: null };
+  D["cl-assoc"] = { kind: "class", w: 1200, h: 400,
+    classes: [{ ...cust2, step: 1 }, { ...ord2, step: 1 }],
+    rels: [{ a: "customer", b: "order", ma: "1", mb: "0..*", label: T.r_places, step: 2 }],
+    notes: [
+      { x: 455, y: 0, w: 290, text: T.n_assocName, to: [595, 140], step: 3 },
+      { x: 420, y: 290, w: 360, text: T.n_assocMult, to: [395, 205], step: 4 },
+    ] };
+  D["cl-mult"] = { kind: "class", w: 1200, h: 420,
+    classes: [cust2, ord2],
+    rels: [{ a: "customer", b: "order", ma: "1", mb: "0..*", label: T.r_places, hl: true }],
+    notes: [
+      { x: 700, y: 290, w: 380, text: T.n_mult1, to: [797, 210], step: 1, color: "intro" },
+      { x: 120, y: 290, w: 380, text: T.n_mult2, to: [393, 210], step: 2, color: "intro" },
+    ] };
+
+  const ordS = { id: "order", name: T.C_order, x: 60, y: 100, w: 280, attrs: [a("-", T.f_id, "int"), a("-", T.f_date, "datetime")], ops: null };
+  const dishS = { id: "dish", name: T.C_dish, x: 860, y: 100, w: 280, attrs: [a("-", T.f_id, "int"), a("-", T.f_name, "string")], ops: null };
+  D["cl-nn"] = { kind: "class", w: 1200, h: 470,
+    classes: [{ ...ordS, step: 1 }, { ...dishS, step: 1 },
+      { id: "line", name: T.C_line, tone: "sql", x: 460, y: 330, w: 280, attrs: [a("-", T.f_qty, "int"), a("-", T.f_unit, "decimal")], ops: null, step: 3, hl: true }],
+    rels: [
+      { a: "order", b: "dish", ma: "0..*", mb: "1..*", label: T.r_contains, step: 1 },
+      { type: "aclass", rel: 0, b: "line", step: 3 },
+    ],
+    notes: [{ x: 850, y: 300, w: 320, text: T.n_where, to: [640, 165], step: 2, color: "bad" }] };
+  D["cl-nn2"] = { kind: "class", w: 1180, h: 380,
+    classes: [
+      { ...ordS, x: 20, y: 130, w: 260, step: 1 },
+      { id: "line", name: T.C_line, tone: "sql", x: 450, y: 130, w: 280, attrs: [a("-", T.f_qty, "int"), a("-", T.f_unit, "decimal")], ops: null, step: 1, hl: true },
+      { ...dishS, x: 900, y: 130, w: 260, step: 1 },
+    ],
+    rels: [
+      { a: "order", b: "line", type: "comp", ma: "1", mb: "1..*", step: 2 },
+      { a: "line", b: "dish", ma: "0..*", mb: "1", step: 3 },
+    ],
+    notes: [{ x: 330, y: 280, w: 520, text: T.n_nn2, step: 4, color: "sql" }] };
+
+  const catS = { id: "cat", name: T.C_cat, x: 60, y: 120, w: 280, attrs: [a("-", T.f_id, "int"), a("-", T.f_label, "string")], ops: null };
+  const dishM = { id: "dish", name: T.C_dish, x: 840, y: 106.5, w: 300, attrs: [a("-", T.f_id, "int"), a("-", T.f_name, "string"), a("-", T.f_price, "decimal")], ops: null };
+  D["cl-agg"] = { kind: "class", w: 1200, h: 400,
+    classes: [catS, dishM],
+    rels: [{ a: "cat", b: "dish", type: "agg", ma: "0..1", mb: "0..*", label: T.r_groups, step: 1 }],
+    notes: [
+      { x: 120, y: 290, w: 330, text: T.n_aggDiamond, to: [352, 177], step: 2, color: "cl" },
+      { x: 700, y: 290, w: 420, text: T.n_aggMult, to: [400, 205], step: 3, color: "intro" },
+    ] };
+  D["cl-comp"] = { kind: "class", w: 1200, h: 400,
+    classes: [{ ...ordS, x: 60, y: 120 }, { id: "line", name: T.C_line, tone: "sql", x: 840, y: 120, w: 300, attrs: [a("-", T.f_qty, "int"), a("-", T.f_unit, "decimal")], ops: null }],
+    rels: [{ a: "order", b: "line", type: "comp", ma: "1", mb: "1..*", label: T.r_contains, step: 1 }],
+    notes: [
+      { x: 120, y: 290, w: 330, text: T.n_compDiamond, to: [352, 157], step: 2, color: "cl" },
+      { x: 680, y: 290, w: 460, text: T.n_compMult, to: [380, 185], step: 3, color: "intro" },
+    ] };
+
+  D["cl-gen"] = { kind: "class", w: 1180, h: 480,
+    classes: [
+      { ...user, x: 410, y: 0, w: 330, step: 1 },
+      { ...customer, x: 110, y: 310, w: 300, step: 2 },
+      { ...courier, x: 740, y: 310, w: 300, step: 2 },
+    ],
+    rels: [
+      { a: "customer", b: "user", type: "gen", via: [[260, 270], [575, 270]], step: 2 },
+      { a: "courier", b: "user", type: "gen", via: [[890, 270], [575, 270]], step: 2 },
+    ],
+    notes: [
+      { x: 820, y: 110, w: 330, text: T.n_genTri, to: [588, 238], step: 3, color: "cl" },
+      { x: 0, y: 40, w: 360, text: T.n_genAbs, to: [410, 60], step: 4, color: "intro" },
+    ] };
+  D["cl-dep"] = { kind: "class", w: 1180, h: 330,
+    classes: [
+      { id: "order", name: T.C_order, x: 20, y: 80, w: 420, attrs: [a("-", T.f_id, "int"), a("-", T.f_status, "string")], ops: [`+ ${T.m_total} : decimal`, `!+ ${T.m_pay}(sp : ${T.C_pay}) : bool`] },
+      { ...pay, x: 820, y: 112.5, w: 340 },
+    ],
+    rels: [{ a: "order", b: "pay", type: "dep", step: 1 }],
+    notes: [{ x: 470, y: 250, w: 330, text: T.n_dep, to: [630, 185], step: 2, color: "gray" }] };
+
+  /* ---------------- SQL focus slides (small UML pieces) ---------------- */
+  D["sql-r1"] = { kind: "class", w: 360, h: 170, classes: [{ ...catS, x: 20, y: 20, w: 320 }] };
+  D["sql-1n"] = { kind: "class", w: 760, h: 150,
+    classes: [{ id: "c", name: T.C_customer, x: 10, y: 40, w: 200, attrs: null, ops: null, h: 60 }, { id: "o", name: T.C_order, x: 540, y: 40, w: 200, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "c", b: "o", ma: "1", mb: "0..*", label: T.r_places, hl: true }] };
+  D["sql-01"] = { kind: "class", w: 760, h: 150,
+    classes: [{ id: "c", name: T.C_courier, x: 10, y: 40, w: 200, attrs: null, ops: null, h: 60 }, { id: "o", name: T.C_order, x: 540, y: 40, w: 200, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "c", b: "o", ma: "0..1", mb: "0..*", label: T.r_delivers, hl: true }] };
+  D["sql-nn"] = { kind: "class", w: 1000, h: 140,
+    classes: [{ id: "o", name: T.C_order, x: 10, y: 40, w: 200, attrs: null, ops: null, h: 60 },
+      { id: "l", name: T.C_line, tone: "sql", x: 380, y: 40, w: 240, attrs: null, ops: null, h: 60 },
+      { id: "d", name: T.C_dish, x: 790, y: 40, w: 200, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "o", b: "l", type: "comp", ma: "1", mb: "1..*" }, { a: "l", b: "d", ma: "0..*", mb: "1" }] };
+  D["sql-agg"] = { kind: "class", w: 620, h: 130,
+    classes: [{ id: "c", name: T.C_cat, x: 10, y: 35, w: 200, attrs: null, ops: null, h: 60 }, { id: "d", name: T.C_dish, x: 410, y: 35, w: 200, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "c", b: "d", type: "agg", ma: "0..1", mb: "0..*" }] };
+  D["sql-comp"] = { kind: "class", w: 620, h: 130,
+    classes: [{ id: "c", name: T.C_order, x: 10, y: 35, w: 200, attrs: null, ops: null, h: 60 }, { id: "d", name: T.C_line, tone: "sql", x: 380, y: 35, w: 230, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "c", b: "d", type: "comp", ma: "1", mb: "1..*" }] };
+  D["sql-gen"] = { kind: "class", w: 620, h: 250,
+    classes: [{ id: "u", name: T.C_user, abstract: true, x: 200, y: 10, w: 220, attrs: null, ops: null, h: 60 },
+      { id: "c", name: T.C_customer, x: 20, y: 170, w: 200, attrs: null, ops: null, h: 60 },
+      { id: "l", name: T.C_courier, x: 400, y: 170, w: 200, attrs: null, ops: null, h: 60 }],
+    rels: [{ a: "c", b: "u", type: "gen", via: [[120, 120], [310, 120]] }, { a: "l", b: "u", type: "gen", via: [[500, 120], [310, 120]] }] };
+
+  /* ---------------- use case diagrams ---------------- */
+  D["uc-bricks"] = { kind: "uc", w: 1400, h: 600,
+    system: { x: 420, y: 60, w: 640, h: 420, title: T.sys, step: 3 },
+    actors: [{ id: "c", x: 170, y: 270, label: T.a_customer, step: 1 }],
+    cases: [{ id: "o", x: 740, y: 270, rx: 170, ry: 58, label: T.u_order, step: 2 }],
+    links: [{ a: "c", b: "o", step: 4 }],
+    notes: [
+      { x: 10, y: 20, w: 320, text: T.n_actor, to: [170, 205], step: 1, color: "intro" },
+      { x: 1110, y: 160, w: 290, text: T.n_case, to: [910, 260], step: 2, color: "uc" },
+      { x: 1110, y: 400, w: 290, text: T.n_system, to: [1060, 440], step: 3, color: "gray" },
+      { x: 250, y: 510, w: 330, text: T.n_assoc, to: [392, 272], step: 4, color: "cl" },
+    ] };
+  D["uc-actors"] = { kind: "uc", w: 820, h: 470,
+    actors: [
+      { id: "c", x: 120, y: 110, label: T.a_customer, step: 1 },
+      { id: "l", x: 410, y: 110, label: T.a_courier, step: 1 },
+      { id: "g", x: 700, y: 110, label: T.a_manager, step: 1 },
+      { id: "p", x: 410, y: 340, label: T.a_payment, system: true, step: 2 },
+    ] };
+
+  const UC = {
+    system: { x: 230, y: 20, w: 1010, h: 860, title: T.sysFull },
+    actors: {
+      visitor: { id: "visitor", x: 110, y: 150, label: T.a_visitor },
+      customer: { id: "customer", x: 110, y: 430, label: T.a_customer },
+      courier: { id: "courier", x: 110, y: 650, label: T.a_courier },
+      manager: { id: "manager", x: 110, y: 805, label: T.a_manager },
+      payment: { id: "payment", x: 1380, y: 410, label: T.a_payment, system: true },
+    },
+    cases: {
+      browse: { id: "browse", x: 500, y: 105, label: T.u_browse, rx: 150 },
+      signup: { id: "signup", x: 500, y: 220, label: T.u_signup, rx: 150 },
+      order: { id: "order", x: 500, y: 410, label: T.u_order, rx: 150 },
+      track: { id: "track", x: 500, y: 540, label: T.u_track, rx: 150 },
+      deliver: { id: "deliver", x: 500, y: 665, label: T.u_deliver, rx: 150 },
+      manage: { id: "manage", x: 500, y: 800, label: T.u_manage, rx: 160 },
+      promo: { id: "promo", x: 960, y: 220, label: T.u_promo, rx: 150 },
+      pay: { id: "pay", x: 960, y: 410, label: T.u_pay, rx: 150 },
+      auth: { id: "auth", x: 960, y: 665, label: T.u_auth, rx: 150 },
+    },
+  };
+  const A = (k, s) => ({ ...UC.actors[k], step: s });
+  const Cs = (k, s) => ({ ...UC.cases[k], step: s });
+  D["uc-build"] = { kind: "uc", w: 1500, h: 900, system: { ...UC.system, step: 1 },
+    actors: [A("visitor", 2), A("customer", 3), A("courier", 4), A("manager", 5)],
+    cases: [Cs("browse", 2), Cs("signup", 2), Cs("order", 3), Cs("track", 3), Cs("deliver", 4), Cs("manage", 5)],
+    links: [
+      { a: "visitor", b: "browse", step: 2 }, { a: "visitor", b: "signup", step: 2 },
+      { a: "customer", b: "order", step: 3 }, { a: "customer", b: "track", step: 3 },
+      { a: "courier", b: "deliver", step: 4 }, { a: "manager", b: "manage", step: 5 },
+    ] };
+  D["uc-full"] = { kind: "uc", w: 1500, h: 900, system: { ...UC.system, step: 1 },
+    actors: [A("visitor", 1), A("customer", 1), A("courier", 1), A("manager", 1), A("payment", 4)],
+    cases: [Cs("browse", 1), Cs("signup", 1), Cs("order", 1), Cs("track", 1), Cs("deliver", 1), Cs("manage", 1), Cs("pay", 3), Cs("auth", 3), Cs("promo", 5)],
+    links: [
+      { a: "visitor", b: "browse", step: 1 }, { a: "visitor", b: "signup", step: 1 },
+      { a: "customer", b: "order", step: 1 }, { a: "customer", b: "track", step: 1 },
+      { a: "courier", b: "deliver", step: 1 }, { a: "manager", b: "manage", step: 1 },
+      { a: "customer", b: "visitor", type: "gen", step: 2 },
+      { a: "order", b: "pay", type: "include", step: 3 },
+      { a: "order", b: "auth", type: "include", step: 3, lo: [40, -6] },
+      { a: "deliver", b: "auth", type: "include", step: 3 },
+      { a: "manage", b: "auth", type: "include", step: 3, lo: [40, 8] },
+      { a: "pay", b: "payment", step: 4 },
+      { a: "promo", b: "order", type: "extend", step: 5, lo: [56, -4] },
+    ] };
+
+  D["uc-include"] = { kind: "uc", w: 1200, h: 470,
+    system: { x: 200, y: 10, w: 980, h: 450, title: T.sys },
+    actors: [{ id: "c", x: 90, y: 215, label: T.a_customer }],
+    cases: [
+      { id: "o", x: 440, y: 230, label: T.u_order, rx: 150 },
+      { id: "a", x: 920, y: 110, label: T.u_auth, rx: 150, step: 1, hl: true },
+      { id: "p", x: 920, y: 350, label: T.u_pay, rx: 150, step: 2, hl: true },
+    ],
+    links: [{ a: "c", b: "o" }, { a: "o", b: "a", type: "include", step: 1 }, { a: "o", b: "p", type: "include", step: 2 }],
+    notes: [{ x: 250, y: 345, w: 360, text: T.n_include, step: 3, color: "uc" }] };
+  D["uc-extend"] = { kind: "uc", w: 1200, h: 470,
+    system: { x: 200, y: 10, w: 980, h: 450, title: T.sys },
+    actors: [{ id: "c", x: 90, y: 245, label: T.a_customer }],
+    cases: [
+      { id: "o", x: 440, y: 260, label: T.u_order, rx: 150 },
+      { id: "p", x: 920, y: 110, label: T.u_promo, rx: 150, step: 1, hl: true },
+    ],
+    links: [{ a: "c", b: "o" }, { a: "p", b: "o", type: "extend", step: 1 }],
+    notes: [
+      { x: 760, y: 300, w: 380, text: T.n_extendCond, to: [690, 200], step: 2, color: "intro" },
+      { x: 250, y: 360, w: 380, text: T.n_extendDir, step: 3, color: "uc" },
+    ] };
+  D["uc-gen"] = { kind: "uc", w: 1220, h: 470,
+    actors: [{ id: "v", x: 130, y: 90, label: T.a_visitor, step: 1 }, { id: "c", x: 130, y: 330, label: T.a_customer, step: 1 }],
+    cases: [
+      { id: "p", x: 830, y: 90, label: T.u_pay, rx: 150, step: 2 },
+      { id: "k", x: 640, y: 350, label: T.u_card, rx: 150, step: 2 },
+      { id: "y", x: 1030, y: 350, label: T.u_paypal, rx: 170, step: 2 },
+    ],
+    links: [
+      { a: "c", b: "v", type: "gen", step: 1 },
+      { a: "k", b: "p", type: "gen", step: 2 }, { a: "y", b: "p", type: "gen", step: 2 },
+    ] };
+  return D;
+})(window.T);
+
+</script>
+<script>
+/* =====================================================================
+   UML slide engine — fragments, navigation, UML diagram renderer, SQL highlighter
+   ===================================================================== */
+(() => {
+const NS = "http://www.w3.org/2000/svg";
+const UI = window.UI || {};
+let uid = 0;
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function text(parent, x, y, s, attrs = {}) {
+  const t = el("text", { x, y, ...attrs }, parent);
+  const lines = String(s).split("\n");
+  if (lines.length === 1) { t.textContent = s; return t; }
+  const lh = attrs["data-lh"] ? +attrs["data-lh"] : 23;
+  lines.forEach((ln, i) => {
+    const sp = el("tspan", { x, dy: i === 0 ? -((lines.length - 1) * lh) / 2 : lh }, t);
+    sp.textContent = ln;
+  });
+  return t;
+}
+function step(g, s, auto) {
+  if (s == null) return;
+  if (auto) { g.classList.add("auto"); g.style.setProperty("--d", (s * 0.42).toFixed(2) + "s"); }
+  else { g.classList.add("f", "fade"); g.dataset.f = s; }
+}
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+const len = (v) => Math.hypot(v.x, v.y) || 1;
+const unit = (v) => { const l = len(v); return { x: v.x / l, y: v.y / l }; };
+
+/* --- clip a segment (inside -> outside) on a rectangle / ellipse border --- */
+function clipRect(b, inside, outside, gap = 0) {
+  const d = sub(outside, inside);
+  const tx = d.x > 0 ? (b.x + b.w + gap - inside.x) / d.x : d.x < 0 ? (b.x - gap - inside.x) / d.x : Infinity;
+  const ty = d.y > 0 ? (b.y + b.h + gap - inside.y) / d.y : d.y < 0 ? (b.y - gap - inside.y) / d.y : Infinity;
+  const t = Math.min(tx, ty);
+  return { x: inside.x + d.x * t, y: inside.y + d.y * t };
+}
+function clipEll(c, rx, ry, toward, gap = 4) {
+  const d = sub(toward, c);
+  const t = 1 / Math.sqrt((d.x / rx) ** 2 + (d.y / ry) ** 2);
+  const u = unit(d);
+  return { x: c.x + d.x * t + u.x * gap, y: c.y + d.y * t + u.y * gap };
+}
+
+/* --- markers --- */
+function defs(svg) {
+  const id = "m" + (++uid);
+  const d = el("defs", {}, svg);
+  const mk = (name, vb, w, h, path, fill, stroke = "#cbd5e1") => {
+    const m = el("marker", { id: id + name, viewBox: vb, markerWidth: w, markerHeight: h, refX: 0, refY: 0, orient: "auto", markerUnits: "userSpaceOnUse" }, d);
+    el("path", { d: path, fill, stroke, "stroke-width": 2.2, "stroke-linejoin": "round" }, m);
+  };
+  mk("tri", "-24 -14 26 28", 26, 28, "M0,0 L-21,-12 L-21,12 Z", "#121a2e");            // generalization
+  mk("odia", "-1 -10 30 20", 30, 20, "M0,0 L13,-8 L26,0 L13,8 Z", "#121a2e");          // aggregation (start)
+  mk("fdia", "-1 -10 30 20", 30, 20, "M0,0 L13,-8 L26,0 L13,8 Z", "#cbd5e1");          // composition (start)
+  mk("arr", "-18 -11 20 22", 20, 22, "M-15,-9 L0,0 L-15,9", "none");                    // open arrow (end)
+  return id;
+}
+
+/* --- class box sizes --- */
+const LH = 27;
+function measure(c) {
+  const head = c.stereo ? 62 : 46;
+  const attrs = c.attrs || [];
+  const ops = c.ops;
+  const aH = attrs.length ? attrs.length * LH + 14 : 14;
+  const oH = ops == null ? 0 : ops.length ? ops.length * LH + 14 : 14;
+  const h = c.h || (c.attrs == null && c.ops == null ? head : head + aH + oH);
+  return { x: c.x, y: c.y, w: c.w || 240, h, head, aH, oH, cx: c.x + (c.w || 240) / 2, cy: c.y + h / 2 };
+}
+const TONES = { uc: "#38bdf8", cl: "#a78bfa", sql: "#34d399", intro: "#fbbf24", bad: "#fb7185", gray: "#64748b" };
+
+function drawClass(svg, c, b, auto) {
+  const g = el("g", { class: "cls" + (c.hl ? " hl" : "") }, svg);
+  step(g, c.step, auto);
+  el("rect", { class: "cls-box", x: b.x, y: b.y, width: b.w, height: b.h, rx: 12 }, g);
+  const tone = TONES[c.tone || "cl"] || c.tone;
+  el("path", { class: "cls-head", fill: tone, d: `M${b.x + 1},${b.y + b.head} V${b.y + 12} Q${b.x + 1},${b.y + 1} ${b.x + 12},${b.y + 1} H${b.x + b.w - 12} Q${b.x + b.w - 1},${b.y + 1} ${b.x + b.w - 1},${b.y + 12} V${b.y + b.head} Z` }, g);
+  const compact = c.attrs == null && c.ops == null;
+  let ny = compact ? b.y + b.h / 2 + 8 : b.y + 31;
+  if (compact) el("rect", { x: b.x + 1, y: b.y + 1, width: b.w - 2, height: b.h - 2, rx: 11, fill: tone, opacity: 0.12 }, g);
+  if (c.stereo) { text(g, b.cx, b.y + 24, c.stereo, { class: "cls-st", "text-anchor": "middle" }); ny = b.y + 49; }
+  text(g, b.cx, ny, c.name, { class: "cls-name" + (c.abstract ? " abs" : "") + (c.obj ? " obj" : ""), "text-anchor": "middle" });
+  if (compact) return g;
+  el("line", { class: "cls-sep", x1: b.x, x2: b.x + b.w, y1: b.y + b.head, y2: b.y + b.head }, g);
+  (c.attrs || []).forEach((a, i) => {
+    const hi = a.startsWith("!");
+    text(g, b.x + 14, b.y + b.head + 26 + i * LH, hi ? a.slice(1) : a, { class: "cls-m" + (hi ? " hi" : "") });
+  });
+  if (c.ops != null) {
+    const oy = b.y + b.head + b.aH;
+    el("line", { class: "cls-sep", x1: b.x, x2: b.x + b.w, y1: oy, y2: oy }, g);
+    c.ops.forEach((o, i) => {
+      const hi = o.startsWith("!");
+      text(g, b.x + 14, oy + 26 + i * LH, hi ? o.slice(1) : o, { class: "cls-m" + (hi ? " hi" : "") });
+    });
+  }
+  return g;
+}
+
+/* --- actor (stick figure or «system» box) --- */
+function drawActor(svg, a, auto) {
+  const g = el("g", { class: "act" + (a.hl ? " hl" : "") }, svg);
+  step(g, a.step, auto);
+  const { x, y } = a;
+  if (a.system) {
+    el("rect", { x: x - 62, y: y - 46, width: 124, height: 92, rx: 12, class: "cls-box", style: "stroke:#e2e8f0" }, g);
+    text(g, x, y - 12, "«" + (UI.system || "system") + "»", { class: "cls-st", "text-anchor": "middle" });
+    text(g, x, y + 22, "⚙", { "text-anchor": "middle", style: "font-size:30px;fill:#94a3b8" });
+    text(g, x, y + 80, a.label, { class: "actor-t", "text-anchor": "middle" });
+    a._r = { rx: 70, ry: 54 };
+    return;
+  }
+  const col = a.color ? `stroke:${TONES[a.color] || a.color}` : "";
+  el("circle", { class: "actor-head", cx: x, cy: y - 44, r: 15, style: col }, g);
+  el("path", { class: "actor", d: `M${x},${y - 29} V${y + 12} M${x - 27},${y - 14} H${x + 27} M${x},${y + 12} L${x - 22},${y + 46} M${x},${y + 12} L${x + 22},${y + 46}`, style: col }, g);
+  text(g, x, y + 80, a.label, { class: "actor-t", "text-anchor": "middle" });
+  a._r = { rx: 44, ry: 88 };
+}
+
+function drawCase(svg, c, auto) {
+  const g = el("g", { class: "case" + (c.hl ? " hl" : "") }, svg);
+  step(g, c.step, auto);
+  c.rx = c.rx || 130; c.ry = c.ry || 46;
+  el("ellipse", { class: "uc-ell" + (c.alt ? " alt" : ""), cx: c.x, cy: c.y, rx: c.rx, ry: c.ry, style: c.hl ? "stroke-width:3.5;filter:drop-shadow(0 0 12px #38bdf8)" : "" }, g);
+  text(g, c.x, c.y + 7, c.label, { class: "uc-txt", "text-anchor": "middle" });
+  c._r = { rx: c.rx, ry: c.ry };
+}
+
+/* --- generic link renderer between two shapes --- */
+function drawLink(svg, id, r, A, B, auto, shapeA, shapeB) {
+  const g = el("g", { class: "lnk" }, svg);
+  step(g, r.step, auto);
+  const ca = { x: A.cx + (r.ao ? r.ao[0] : 0), y: A.cy + (r.ao ? r.ao[1] : 0) };
+  const cb = { x: B.cx + (r.bo ? r.bo[0] : 0), y: B.cy + (r.bo ? r.bo[1] : 0) };
+  const via = (r.via || []).map(([x, y]) => ({ x, y }));
+  const pts = [ca, ...via, cb];
+  const n = pts.length;
+  pts[0] = shapeA(pts[0], pts[1]);
+  pts[n - 1] = shapeB(pts[n - 1], pts[n - 2]);
+  const type = r.type || "assoc";
+  const dashed = ["dep", "include", "extend", "aclass", "real"].includes(type);
+  const attrs = {
+    class: "rel" + (dashed ? " dash" : " draw") + (r.hl ? " hl" : ""),
+    d: "M" + pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" L"),
+  };
+  if (!dashed) attrs.pathLength = 1;
+  if (type === "gen" || type === "real") attrs["marker-end"] = `url(#${id}tri)`;
+  if (type === "dep" || type === "include" || type === "extend" || r.nav) attrs["marker-end"] = `url(#${id}arr)`;
+  if (type === "agg") attrs["marker-start"] = `url(#${id}odia)`;
+  if (type === "comp") attrs["marker-start"] = `url(#${id}fdia)`;
+  el("path", attrs, g);
+
+  // multiplicities
+  const end = (p, q, lab, side, extra) => {
+    if (!lab) return;
+    const u = unit(sub(q, p));
+    const s0 = unit(sub(pts[n - 1], pts[0]));
+    let nv = { x: -u.y, y: u.x };
+    // keep both labels on the same visual side for a straight line
+    if (n === 2 && (nv.x * -s0.y + nv.y * s0.x) < 0) nv = { x: -nv.x, y: -nv.y };
+    const sd = side == null ? 1 : side;
+    const along = extra + 30;
+    text(g, p.x + u.x * along + nv.x * 17 * sd, p.y + u.y * along + nv.y * 17 * sd + 6, lab, { class: "mult", "text-anchor": "middle" });
+  };
+  end(pts[0], pts[1], r.ma, r.sa, type === "agg" || type === "comp" ? 24 : 0);
+  end(pts[n - 1], pts[n - 2], r.mb, r.sb, 0);
+
+  // label on the longest segment
+  let best = 0, bi = 0;
+  for (let i = 0; i < n - 1; i++) { const l = len(sub(pts[i + 1], pts[i])); if (l > best) { best = l; bi = i; } }
+  const p = pts[bi], q = pts[bi + 1];
+  const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  r._mid = mid;
+  let lab = r.label;
+  if (type === "include" && !lab) lab = "«include»";
+  if (type === "extend" && !lab) lab = "«extend»";
+  if (type === "dep" && !lab) lab = "«use»";
+  if (lab) {
+    const u = unit(sub(q, p));
+    let nv = { x: u.y, y: -u.x };
+    if (nv.y > 0.1 || (Math.abs(nv.y) < 0.1 && nv.x < 0)) nv = { x: -nv.x, y: -nv.y };
+    const off = r.lo || [nv.x * 18 + (Math.abs(u.y) > 0.9 ? -0 : 0), nv.y * 18];
+    const horiz = Math.abs(u.x) > 0.5;
+    text(g, mid.x + off[0], mid.y + off[1] + (horiz ? 0 : 6), lab, {
+      class: dashed && /«/.test(lab) ? "stereo" : "rlabel",
+      "text-anchor": horiz ? "middle" : nv.x < 0 ? "end" : "start",
+    });
+  }
+  return g;
+}
+
+/* --- notes / callouts --- */
+function drawNotes(svg, notes, auto) {
+  (notes || []).forEach((nt) => {
+    const g = el("g", { class: "note" }, svg);
+    step(g, nt.step, auto);
+    const lines = nt.text.split("\n");
+    const w = nt.w || 260, h = lines.length * 25 + 22;
+    if (nt.to) {
+      const bx = nt.x + w / 2, by = nt.y + h / 2;
+      const pt = clipRect({ x: nt.x, y: nt.y, w, h }, { x: bx, y: by }, { x: nt.to[0], y: nt.to[1] });
+      el("path", { class: "note-l", d: `M${pt.x},${pt.y} L${nt.to[0]},${nt.to[1]}` }, g);
+      el("circle", { class: "note-d", cx: nt.to[0], cy: nt.to[1], r: 5 }, g);
+    }
+    el("rect", { class: "note-box", x: nt.x, y: nt.y, width: w, height: h, rx: 10, style: nt.color ? `stroke:${TONES[nt.color] || nt.color}` : "" }, g);
+    lines.forEach((ln, i) => text(g, nt.x + 14, nt.y + 30 + i * 25, ln, { class: "note-t" }));
+  });
+}
+
+/* --- main diagram renderer --- */
+function render(svg, spec) {
+  svg.setAttribute("viewBox", `0 0 ${spec.w} ${spec.h}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const id = defs(svg);
+  const auto = !!spec.auto;
+  if (spec.kind === "class") {
+    const boxes = {};
+    (spec.classes || []).forEach((c) => (boxes[c.id] = measure(c)));
+    const rectShape = (b) => (inside, toward) => clipRect(b, inside, toward);
+    const layer = el("g", {}, svg);
+    (spec.rels || []).forEach((r) => {
+      if (r.type === "aclass") return;
+      drawLink(layer, id, r, boxes[r.a], boxes[r.b], auto, rectShape(boxes[r.a]), rectShape(boxes[r.b]));
+    });
+    (spec.rels || []).forEach((r) => {
+      if (r.type !== "aclass") return;
+      const target = spec.rels[r.rel]._mid;
+      const B = boxes[r.b];
+      const fake = { cx: target.x, cy: target.y };
+      drawLink(layer, id, r, fake, B, auto, (p) => p, rectShape(B));
+    });
+    (spec.classes || []).forEach((c) => drawClass(svg, c, boxes[c.id], auto));
+  }
+  if (spec.kind === "uc") {
+    if (spec.system) {
+      const s = spec.system;
+      const g = el("g", {}, svg);
+      step(g, s.step, auto);
+      el("rect", { class: "sys", x: s.x, y: s.y, width: s.w, height: s.h, rx: 18 }, g);
+      text(g, s.x + 24, s.y + 38, s.title, { class: "sys-t" });
+    }
+    const shapes = {};
+    const layer = el("g", {}, svg);
+    (spec.actors || []).forEach((a) => drawActor(svg, a, auto));
+    (spec.cases || []).forEach((c) => drawCase(svg, c, auto));
+    (spec.actors || []).forEach((a) => (shapes[a.id] = { cx: a.x, cy: a.y + (a.system ? 12 : 16), ...a._r }));
+    (spec.cases || []).forEach((c) => (shapes[c.id] = { cx: c.x, cy: c.y, ...c._r }));
+    const ell = (s) => (p, toward) => clipEll({ x: s.cx, y: s.cy }, s.rx, s.ry, toward, 4);
+    (spec.links || []).forEach((r) => {
+      const A = shapes[r.a], B = shapes[r.b];
+      drawLink(layer, id, r, A, B, auto, ell(A), ell(B));
+    });
+  }
+  drawNotes(svg, spec.notes, auto);
+}
+
+/* --- code highlighting (only touches text, keeps <mark>/<span> tags) --- */
+const SQLKW = "CHARACTER|TRUE|FALSE|CREATE|TABLE|PRIMARY|KEY|FOREIGN|REFERENCES|NOT|NULL|DEFAULT|AUTO_INCREMENT|UNIQUE|ON|DELETE|UPDATE|CASCADE|SET|RESTRICT|INSERT|INTO|VALUES|SELECT|FROM|WHERE|JOIN|INNER|LEFT|AS|AND|OR|DROP|IF|EXISTS|DATABASE|USE|CONSTRAINT|CHECK|ENGINE|CHARSET|COLLATE|ORDER|BY|GROUP|COUNT|SUM|CURRENT_TIMESTAMP|ALTER|ADD|INDEX|USING";
+const SQLTY = "INT|INTEGER|VARCHAR|CHAR|TEXT|DECIMAL|DATETIME|DATE|BOOLEAN|TINYINT|ENUM|TIMESTAMP|FLOAT";
+const JSKW = "class|extends|constructor|this|new|return|const|let|static|super|import|export|function|if|else|for|of";
+function hlChunk(s, lang) {
+  if (lang === "sql") {
+    return s.replace(new RegExp(`(--[^\\n]*)|('[^'\\n]*')|\\b(${SQLTY})\\b|\\b(${SQLKW})\\b|\\b(\\d+)\\b`, "g"),
+      (m, com, str, ty, kw, num) => com ? `<span class="t-com">${com}</span>` : str ? `<span class="t-str">${str}</span>` : ty ? `<span class="t-ty">${ty}</span>` : kw ? `<span class="t-kw">${kw}</span>` : `<span class="t-num">${num}</span>`);
+  }
+  return s.replace(new RegExp(`(//[^\\n]*)|("[^"\\n]*"|'[^'\\n]*')|\\b(${JSKW})\\b|\\b(\\d+)\\b|#(\\w+)`, "g"),
+    (m, com, str, kw, num, priv) => com ? `<span class="t-com">${com}</span>` : str ? `<span class="t-str">${str}</span>` : kw ? `<span class="t-kw">${kw}</span>` : num ? `<span class="t-num">${num}</span>` : `<span class="t-cst">#${priv}</span>`);
+}
+function highlight(pre) {
+  const lang = pre.dataset.lang && pre.dataset.lang.toLowerCase().includes("sql") ? "sql" : "js";
+  const raw = pre.innerHTML.replace(/^\n/, "");
+  pre.innerHTML = raw.split(/(<[^>]+>)/).map((chunk) => (chunk.startsWith("<") ? chunk : hlChunk(chunk, lang))).join("");
+}
+
+/* =================== deck =================== */
+function boot() {
+  document.querySelectorAll("svg.dia[data-d]").forEach((svg) => {
+    const spec = (window.DIAGRAMS || {})[svg.dataset.d];
+    if (spec) render(svg, spec); else console.warn("missing diagram", svg.dataset.d);
+  });
+  document.querySelectorAll("pre.code").forEach(highlight);
+
+  const stage = document.getElementById("stage");
+  const slides = [...document.querySelectorAll(".slide")];
+  const fit = () => {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+  };
+  addEventListener("resize", fit); fit();
+
+  // fragment groups per slide
+  const groups = slides.map((sl) => {
+    const fs = [...sl.querySelectorAll(".f")];
+    let auto = 0;
+    const keyed = fs.map((f) => ({ f, k: f.dataset.f != null ? +f.dataset.f : (auto += 1) - 0.5 + 1000 }));
+    // elements without data-f keep document order after numbered ones only if none numbered
+    const anyNum = fs.some((f) => f.dataset.f != null);
+    if (!anyNum) keyed.forEach((o, i) => (o.k = i + 1));
+    const map = new Map();
+    keyed.forEach(({ f, k }) => { if (!map.has(k)) map.set(k, []); map.get(k).push(f); });
+    return [...map.keys()].sort((a, b) => a - b).map((k) => map.get(k));
+  });
+
+  const PARTS = window.PARTS || {};
+  let i = Math.min(Math.max((parseInt(location.hash.slice(1)) || 1) - 1, 0), slides.length - 1);
+  let k = 0; // fragment groups shown on current slide
+
+  const SHOWALL = /all/.test(location.search);
+  if (SHOWALL) k = groups[i].length;
+  function apply(dir) {
+    slides.forEach((s, n) => { s.classList.toggle("active", n === i); s.classList.toggle("back", dir < 0); });
+    groups[i].forEach((g, gi) => g.forEach((f) => f.classList.toggle("on", gi < k)));
+    document.getElementById("count").textContent = `${i + 1} / ${slides.length}`;
+    const bar = document.getElementById("bar");
+    bar.style.width = `${((i + 1) / slides.length) * 100}%`;
+    const part = slides[i].dataset.part || "intro";
+    bar.style.setProperty("--barc", `var(--${part})`);
+    document.getElementById("part").textContent = PARTS[part] || "";
+    document.getElementById("hint").classList.toggle("on", k < groups[i].length);
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {}
+  }
+  function next() {
+    if (k < groups[i].length) { k++; groups[i][k - 1].forEach((f) => f.classList.add("on")); document.getElementById("hint").classList.toggle("on", k < groups[i].length); return; }
+    if (i < slides.length - 1) { i++; k = 0; apply(1); }
+  }
+  function prev() {
+    if (k > 0) { k--; groups[i][k].forEach((f) => f.classList.remove("on")); document.getElementById("hint").classList.toggle("on", true); return; }
+    if (i > 0) { i--; k = groups[i].length; apply(-1); }
+  }
+  function go(n) { i = n; k = 0; apply(1); }
+
+  // overview
+  const ov = document.getElementById("ov");
+  function buildOv() {
+    ov.innerHTML = `<p class="muted" style="font-size:16px;font-family:var(--mono)">${UI.ovHelp || ""}</p>`;
+    let cur = null, grid;
+    slides.forEach((s, n) => {
+      const part = s.dataset.part || "intro";
+      if (part !== cur) {
+        cur = part;
+        const h = document.createElement("h4"); h.textContent = PARTS[part] || part; h.style.color = `var(--${part})`; ov.appendChild(h);
+        grid = document.createElement("div"); grid.className = "grid"; ov.appendChild(grid);
+      }
+      const b = document.createElement("button");
+      const title = s.dataset.title || (s.querySelector("h2,h1") || {}).textContent || "";
+      b.innerHTML = `<span>${String(n + 1).padStart(2, "0")}</span>`;
+      b.appendChild(document.createTextNode(title.trim()));
+      b.style.setProperty("--acc", `var(--${part})`);
+      if (n === i) b.classList.add("cur");
+      b.onclick = () => { ov.classList.remove("on"); go(n); };
+      grid.appendChild(b);
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "o" || e.key === "O" || e.key === "Escape") {
+      if (ov.classList.contains("on") || e.key === "Escape") ov.classList.remove("on"); else { buildOv(); ov.classList.add("on"); }
+      return;
+    }
+    if (ov.classList.contains("on")) return;
+    if (["ArrowRight", " ", "PageDown", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch?.(() => {}); }
+  });
+  document.addEventListener("click", (e) => {
+    if (ov.classList.contains("on") || e.target.closest("button,a,pre,input")) return;
+    e.clientX > innerWidth * 0.33 ? next() : prev();
+  });
+  let tx = null;
+  document.addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+  document.addEventListener("touchend", (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) (dx < 0 ? next() : prev()); tx = null; });
+  document.getElementById("help").textContent = UI.help || "";
+  document.getElementById("hint").textContent = UI.hint || "→";
+  apply(1);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+</script>
+</body>
+</html>
